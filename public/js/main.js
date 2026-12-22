@@ -1,5 +1,5 @@
 import { leaveCharades, setUpCharades, showDecks } from "./charades.js";
-import { leaveCulture, setUpCulture, showTopic } from "./culture.js";
+import { leaveCulture, setUpCulture, showPlayers } from "./culture.js";
 import { translatePage } from "./i18n.js";
 import { enterRoom, leaveRoom, setUpRooms } from "./room-screen.js";
 import { useOffline } from "./offline.js";
@@ -10,7 +10,7 @@ const SCREENS = {
   hub: () => show("hub"),
   charades: showDecks,
   play: showDecks,
-  culture: showTopic,
+  culture: showPlayers,
   room: enterRoom,
 };
 

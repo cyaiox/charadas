@@ -1,11 +1,3 @@
-const FIRST_TURN_SECONDS = 8;
-const SHORTEST_TURN_SECONDS = 3;
-const FASTER_BY_SECONDS = 0.25;
-
-/** Seconds for the next turn; each answer makes it a little shorter. */
-export const turnSeconds = (answers) =>
-  Math.max(SHORTEST_TURN_SECONDS, FIRST_TURN_SECONDS - answers * FASTER_BY_SECONDS);
-
 export const TOPICS = {
   es: [
     "Países de América", "Países de Europa", "Países de África", "Países de Asia", "Países con playa",

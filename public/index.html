@@ -107,7 +107,7 @@
         </div>
       </section>
 
-      <section id="culture" class="screen group/culture min-h-svh bg-aqua data-[phase=over]:bg-sun" tabindex="-1" aria-labelledby="culture-title" hidden>
+      <section id="culture" class="screen group/culture min-h-svh bg-aqua data-[phase=over]:bg-sun data-[phase=winner]:bg-yes" tabindex="-1" aria-labelledby="culture-title" hidden>
         <div class="hidden h-5 bg-ink/15 group-data-[phase=turns]/culture:block" aria-hidden="true"><div id="culture-time" class="h-full origin-left bg-ink"></div></div>
         <div class="mx-auto flex min-h-svh max-w-xl flex-col gap-5 p-edge group-data-[phase=turns]/culture:min-h-[calc(100svh-1.25rem)] short:max-w-4xl short:gap-3">
           <div>
@@ -116,27 +116,57 @@
               <span data-t="back"></span>
             </button>
           </div>
-          <p id="culture-facing" class="hidden rotate-180 text-center text-[min(9vw,3rem)] leading-[1.05] font-bold text-balance group-data-[phase=turns]/culture:block short:group-data-[phase=turns]/culture:hidden" aria-hidden="true"></p>
-          <div class="my-auto text-center group-data-[phase=turns]/culture:order-last group-data-[phase=turns]/culture:my-0">
-            <img class="mx-auto size-28 group-data-[phase=turns]/culture:hidden short:size-16" src="img/mugs.webp" width="256" height="256" alt="">
-            <h1 id="culture-title" class="mt-4 text-[min(13vw,4rem)] leading-[1.05] font-bold text-balance group-data-[phase=turns]/culture:mt-0 group-data-[phase=turns]/culture:text-[min(9vw,3rem)] short:text-4xl"></h1>
-            <p class="mt-4 hidden text-lg leading-snug text-pretty group-data-[phase=topic]/culture:block" data-t="cultureHelp"></p>
+          <p id="culture-facing" class="hidden rotate-180 text-center text-[min(8vw,2.5rem)] leading-[1.05] font-bold text-balance group-data-[phase=turns]/culture:block short:group-data-[phase=turns]/culture:hidden" aria-hidden="true"></p>
+          <div class="my-auto text-center group-data-[phase=players]/culture:my-0 group-data-[phase=turns]/culture:order-last group-data-[phase=turns]/culture:my-0">
+            <img class="mx-auto mb-4 hidden size-28 group-data-[phase=over]/culture:block group-data-[phase=topic]/culture:block short:size-16" src="img/mugs.webp" width="256" height="256" alt="">
+            <img class="mx-auto mb-4 hidden size-36 group-data-[phase=winner]/culture:block short:size-20" src="img/star-struck.webp" width="256" height="256" alt="">
+            <h1 id="culture-title" class="text-[min(13vw,4rem)] leading-[1.05] font-bold text-balance wrap-anywhere group-data-[phase=players]/culture:text-[min(10vw,3rem)] group-data-[phase=turns]/culture:text-[min(8vw,2.5rem)] short:text-4xl"></h1>
+            <p class="mt-2 hidden text-lg leading-snug text-pretty group-data-[phase=players]/culture:block" data-t="seatingHelp"></p>
+            <div class="hidden group-data-[phase=topic]/culture:block">
+              <p id="culture-starter" class="mt-3 text-2xl font-semibold"></p>
+              <p class="mt-3 text-lg leading-snug text-pretty" data-t="cultureHelp"></p>
+            </div>
             <div class="hidden group-data-[phase=over]/culture:block">
               <p class="mt-3 text-2xl leading-tight font-medium text-pretty" data-t="penalty"></p>
-              <p id="culture-score" class="mt-3 text-lg"></p>
+              <p id="culture-left" class="mt-3 text-lg leading-snug text-pretty"></p>
+            </div>
+            <p class="mt-3 hidden text-2xl leading-tight font-medium text-pretty group-data-[phase=winner]/culture:block" data-t="winnerHelp"></p>
+          </div>
+
+          <div class="hidden flex-1 flex-col gap-4 group-data-[phase=players]/culture:flex">
+            <form id="culture-form" class="flex items-end gap-2">
+              <label class="min-w-0 flex-1 text-lg font-semibold">
+                <span data-t="playerName"></span>
+                <input id="culture-name" name="player" class="mt-1 block min-h-14 w-full rounded-2xl border-2 border-ink bg-paper px-4 text-2xl font-medium" maxlength="16" autocomplete="off" autocapitalize="words" enterkeyhint="done" spellcheck="false">
+              </label>
+              <button id="culture-add" class="btn px-5 disabled:opacity-60" data-t="addPlayer"></button>
+            </form>
+            <p id="culture-name-error" role="alert" class="text-lg font-semibold empty:hidden"></p>
+            <ol id="culture-names" class="grid list-inside list-decimal grid-cols-2 gap-2"></ol>
+            <div class="sticky bottom-0 mt-auto bg-aqua pt-3 pb-2">
+              <button id="culture-ready" class="btn w-full [--face:var(--color-sun)] disabled:cursor-not-allowed disabled:opacity-60" data-t="ready"></button>
             </div>
           </div>
-          <div class="hidden flex-col gap-4 pb-2 group-data-[phase=topic]/culture:flex">
-            <button id="culture-start" class="btn w-full [--face:var(--color-sun)]" data-t="start"></button>
-            <button data-topic class="btn w-full" data-t="anotherTopic"></button>
+          <div class="hidden grid-cols-2 gap-3 pb-2 group-data-[phase=topic]/culture:grid">
+            <button data-topic class="btn px-3" data-t="anotherTopic"></button>
+            <button id="culture-start" class="btn px-3 [--face:var(--color-sun)]" data-t="start"></button>
           </div>
           <div class="hidden flex-1 flex-col gap-4 pb-2 group-data-[phase=turns]/culture:flex">
-            <button id="culture-next" class="press flex-1 rounded-3xl p-5 text-5xl font-bold text-ink select-none" data-t="next"></button>
+            <button id="culture-next" class="press flex flex-1 flex-col items-center justify-evenly gap-2 rounded-3xl p-4 text-center text-ink select-none">
+              <span data-player class="rotate-180 text-[min(11vw,3.25rem)] leading-none font-bold wrap-anywhere short:hidden" aria-hidden="true"></span>
+              <span id="culture-up-next" class="order-last text-lg leading-tight font-medium"></span>
+              <span data-player class="text-[min(11vw,3.25rem)] leading-none font-bold wrap-anywhere"></span>
+            </button>
             <button id="culture-wrong" class="btn w-full text-paper [--face:var(--color-ink)] [--side:#000]" data-t="wrong"></button>
           </div>
           <div class="hidden pb-2 group-data-[phase=over]/culture:block">
-            <button data-topic class="btn w-full" data-t="anotherTopic"></button>
+            <button data-topic class="btn w-full" data-t="keepPlaying"></button>
           </div>
+          <div class="hidden flex-col gap-4 pb-2 group-data-[phase=winner]/culture:flex">
+            <button id="culture-again" class="btn w-full [--face:var(--color-sun)]" data-t="again"></button>
+            <button id="culture-players" class="btn w-full" data-t="changePlayers"></button>
+          </div>
+          <p data-player role="status" class="sr-only"></p>
         </div>
       </section>
 
@@ -385,6 +415,15 @@
         <button class="press flex h-32 w-full flex-col justify-end rounded-3xl p-4 text-left text-ink relative overflow-hidden hover:brightness-105 sm:h-36 [--face:var(--deck)]">
           <img class="absolute top-2 right-2 size-20 sm:size-24" width="256" height="256" alt="">
           <span class="relative text-xl leading-none font-semibold"></span>
+        </button>
+      </li>
+    </template>
+
+    <template id="name-row">
+      <li class="relative truncate rounded-2xl bg-paper py-3 pr-12 pl-4 text-lg leading-tight font-semibold">
+        <span></span>
+        <button class="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-2xl hover:bg-ink hover:text-paper">
+          <svg class="size-5" aria-hidden="true"><use href="#icon-close"/></svg>
         </button>
       </li>
     </template>
