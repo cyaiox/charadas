@@ -1,7 +1,8 @@
 # Charadas
 
 Heads-up charades for the phone. Pick a deck, hold the phone sideways on your
-forehead, and guess the word from your friends' clues. A round lasts 60 seconds.
+forehead, and guess the word from your friends' clues. Rounds last 60
+seconds; change that under Ajustes.
 
 - Tilt down: correct.
 - Tilt up: pass.
@@ -34,6 +35,8 @@ The site is static HTML, CSS, and ES modules in `public/`, with no build step.
 | `public/js/tilt.js`          | Turns sensor readings into poses                    |
 | `public/js/controls.js`      | Tilt and button controls, with the same interface   |
 | `public/js/round.js`         | Countdown, clock, and the word loop                 |
+| `public/js/settings.js`      | Round length and vibration, saved in the browser    |
+| `public/js/haptics.js`       | Vibration patterns for each cue                     |
 | `public/js/poster-layout.js` | Breaks and sizes words to fill the screen           |
 
 ## Motion
@@ -47,6 +50,12 @@ The site is static HTML, CSS, and ES modules in `public/`, with no build step.
   latest reading and checks it first.
 - With rotation lock on, the page stays portrait. The game reads gravity and
   turns the stage itself.
+
+## Vibration
+
+Vibration works in Chrome and Samsung Internet on Android. Safari on iPhone has
+no vibration support, so the settings screen shows a note there and the game
+relies on sound.
 
 The font is [Archivo](https://github.com/Omnibus-Type/Archivo), under the SIL
 Open Font License in `public/fonts/LICENSE.txt`.

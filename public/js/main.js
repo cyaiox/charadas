@@ -2,6 +2,8 @@ import { unlockSound } from "./cues.js";
 import { DECKS } from "./decks.js";
 import { setPoster } from "./poster-text.js";
 import { chooseControls, playRound } from "./round.js";
+import { setUpSettings } from "./settings-screen.js";
+import { getSettings } from "./settings.js";
 import { requestTiltAccess } from "./tilt.js";
 import { createWordQueue } from "./words.js";
 
@@ -49,7 +51,7 @@ async function play(deck) {
   const controls = await chooseControls(round.signal);
   if (controls) {
     show("stage");
-    openResults(deck, await playRound(queues.get(deck), controls));
+    openResults(deck, await playRound(queues.get(deck), controls, getSettings().seconds));
   } else {
     show("home");
   }
@@ -69,6 +71,10 @@ function deckButton(deck) {
 
 await document.fonts.load("900 100px Archivo");
 setPoster(byId("title"), "Charadas");
+setPoster(byId("settings-title"), "Ajustes");
 setPoster(byId("ready-title"), "Ponte el teléfono en la frente");
 byId("decks").append(...DECKS.map(deckButton));
 byId("change-deck").onclick = () => show("home");
+byId("open-settings").onclick = () => show("settings");
+byId("close-settings").onclick = () => show("home");
+setUpSettings();

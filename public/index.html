@@ -15,9 +15,29 @@
     <main id="home" class="screen" tabindex="-1">
       <header class="masthead">
         <h1 id="title" class="poster">Charadas</h1>
-        <p>Elige un tema, ponte el teléfono en la frente y adivina con las pistas de tus amigos. Tienes 60 segundos.</p>
+        <p>Elige un tema, ponte el teléfono en la frente y adivina con las pistas de tus amigos.</p>
+        <div class="round-line">
+          <p>Rondas de <span id="home-seconds"></span> segundos</p>
+          <button id="open-settings">Ajustes</button>
+        </div>
       </header>
       <ul id="decks"></ul>
+    </main>
+
+    <main id="settings" class="screen" tabindex="-1" hidden>
+      <h1 id="settings-title" class="poster"></h1>
+      <fieldset>
+        <legend>Segundos por ronda</legend>
+        <div id="round-options"></div>
+      </fieldset>
+      <label id="vibration-setting" class="setting">
+        <span><strong>Vibración</strong> Un toque al acertar, dos al pasar y uno largo cuando se acaba el tiempo.</span>
+        <input id="vibration" type="checkbox">
+      </label>
+      <p id="no-vibration" class="setting">Este navegador no permite vibrar. Quita el modo silencio y sube el volumen para oír los avisos.</p>
+      <div class="bar">
+        <button id="close-settings">Listo</button>
+      </div>
     </main>
 
     <main id="ready" class="screen" tabindex="-1" hidden>

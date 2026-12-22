@@ -3,7 +3,6 @@ import { playCue } from "./cues.js";
 import { setPoster } from "./poster-text.js";
 import { isOnForehead, isUpright, stageTurn, trackTilt } from "./tilt.js";
 
-const ROUND_SECONDS = 60;
 const COUNTDOWN_SECONDS = 3;
 const HURRY_SECONDS = 10;
 const VERDICT_HOLD_MS = 450;
@@ -46,7 +45,6 @@ function keepStageLevel(tilt, signal) {
 }
 
 async function countDown() {
-  clock.textContent = ROUND_SECONDS;
   for (let left = COUNTDOWN_SECONDS; left > 0; left--) {
     setPoster(wordPoster, String(left));
     playCue("tick");
@@ -54,8 +52,8 @@ async function countDown() {
   }
 }
 
-function runClock() {
-  const deadline = Date.now() + ROUND_SECONDS * 1000;
+function runClock(seconds) {
+  const deadline = Date.now() + seconds * 1000;
   return new Promise((resolve) => {
     const tick = () => {
       const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
@@ -78,13 +76,14 @@ function showVerdict(verdict) {
 }
 
 /** Plays one timed round and resolves with every judged word. */
-export async function playRound(queue, controls) {
+export async function playRound(queue, controls, seconds) {
   const judged = [];
+  clock.textContent = seconds;
   clock.classList.remove("hurry");
   await countDown();
   await controls.settled();
   playCue("start");
-  const timeUp = runClock();
+  const timeUp = runClock(seconds);
   while (true) {
     const word = queue.next();
     setPoster(wordPoster, word);

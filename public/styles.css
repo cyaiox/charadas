@@ -62,6 +62,7 @@ button:focus-visible {
   outline: none;
 }
 
+#settings,
 #ready,
 #stage,
 #results {
@@ -144,6 +145,104 @@ button:focus-visible {
 
 #title {
   height: 92px;
+}
+
+.round-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 10px;
+  font-weight: 800;
+}
+
+.round-line button {
+  min-height: 44px;
+  padding: 0 18px;
+  background: var(--black);
+  color: var(--paper);
+}
+
+#settings {
+  --slice: 0;
+  max-width: 32rem;
+  margin-inline: auto;
+}
+
+#settings-title {
+  height: 92px;
+  margin: var(--edge);
+}
+
+#settings fieldset {
+  border: 0;
+}
+
+#settings legend {
+  padding: 0 var(--edge) 10px;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+#round-options {
+  display: flex;
+  border-block: var(--rule);
+}
+
+#round-options label {
+  position: relative;
+  flex: 1;
+  padding: 26px 0;
+  font-size: 2.25rem;
+  font-weight: 900;
+  line-height: 1;
+  text-align: center;
+  cursor: pointer;
+}
+
+#round-options label + label {
+  border-left: var(--rule);
+}
+
+#round-options label:has(:checked) {
+  background: var(--black);
+  color: var(--paper);
+}
+
+#round-options label:has(:focus-visible) {
+  outline: 4px solid var(--paper);
+  outline-offset: -10px;
+}
+
+#round-options input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.setting {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 20px var(--edge);
+}
+
+.setting strong {
+  display: block;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.setting input {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  accent-color: var(--black);
+}
+
+#settings .bar {
+  margin-top: auto;
 }
 
 #decks {

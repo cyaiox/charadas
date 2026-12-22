@@ -1,3 +1,5 @@
+import { vibrate } from "./haptics.js";
+
 const CUES = {
   tick: [[660, 0.09]],
   start: [[990, 0.25]],
@@ -15,7 +17,9 @@ export function unlockSound() {
   audio.resume();
 }
 
+/** Plays the sound for a cue and vibrates if that cue has a pattern. */
 export function playCue(name) {
+  vibrate(name);
   let startsAt = audio.currentTime;
   for (const [frequency, seconds] of CUES[name]) {
     const tone = new OscillatorNode(audio, { type: "triangle", frequency });
