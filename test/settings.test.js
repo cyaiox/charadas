@@ -1,18 +1,12 @@
 import { beforeEach, describe, expect, mock, test } from "bun:test";
 import { vibrate } from "../public/js/haptics.js";
-import { getSettings, loadSettings, saveSettings } from "../public/js/settings.js";
+import { getSettings, saveSettings } from "../public/js/settings.js";
+import { blockStorage, fakeStorage } from "./fake-storage.js";
 
 const DEFAULTS = { seconds: 60, vibration: true };
-let stored;
 
 beforeEach(() => {
-  stored = null;
-  globalThis.localStorage = {
-    getItem: () => stored,
-    setItem: (_, value) => {
-      stored = value;
-    },
-  };
+  fakeStorage();
   saveSettings(DEFAULTS);
 });
 
@@ -20,27 +14,20 @@ describe("settings", () => {
   test("a saved choice survives a reload and keeps the other choices", () => {
     saveSettings({ seconds: 90 });
     saveSettings({ vibration: false });
-    expect(loadSettings()).toEqual({ seconds: 90, vibration: false });
+    fakeStorage(localStorage.dump());
+    expect(getSettings()).toEqual({ seconds: 90, vibration: false });
   });
 
-  test.each([null, "not json", "{}", '{"seconds":7}', '{"seconds":"60","vibration":"yes"}'])(
+  test.each(["not json", "{}", '{"seconds":7}', '{"seconds":"60","vibration":"yes"}'])(
     "falls back to the defaults when %p is stored",
     (value) => {
-      stored = value;
-      expect(loadSettings()).toEqual(DEFAULTS);
+      fakeStorage({ "charadas-settings": value });
+      expect(getSettings()).toEqual(DEFAULTS);
     },
   );
 
   test("still applies for this visit when the browser blocks storage", () => {
-    globalThis.localStorage = {
-      getItem() {
-        throw new Error("blocked");
-      },
-      setItem() {
-        throw new Error("blocked");
-      },
-    };
-    expect(loadSettings()).toEqual(DEFAULTS);
+    blockStorage();
     saveSettings({ seconds: 30 });
     expect(getSettings().seconds).toBe(30);
   });

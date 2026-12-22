@@ -2,6 +2,7 @@ import { buttonControls, tiltControls, untilButton } from "./controls.js";
 import { playCue } from "./cues.js";
 import { setPoster } from "./poster-text.js";
 import { isOnForehead, isUpright, stageTurn, trackTilt } from "./tilt.js";
+import { dealWord } from "./words.js";
 
 const COUNTDOWN_SECONDS = 3;
 const HURRY_SECONDS = 10;
@@ -75,8 +76,14 @@ function showVerdict(verdict) {
   playCue(verdict);
 }
 
+async function untilNextTurn(controls) {
+  await sleep(VERDICT_HOLD_MS);
+  await controls.settled();
+  return true;
+}
+
 /** Plays one timed round and resolves with every judged word. */
-export async function playRound(queue, controls, seconds) {
+export async function playRound(words, controls, seconds) {
   const judged = [];
   clock.textContent = seconds;
   clock.classList.remove("hurry");
@@ -84,14 +91,15 @@ export async function playRound(queue, controls, seconds) {
   await controls.settled();
   playCue("start");
   const timeUp = runClock(seconds);
-  while (true) {
-    const word = queue.next();
+  let playing = true;
+  while (playing) {
+    const word = dealWord(words);
     setPoster(wordPoster, word);
     const verdict = await Promise.race([timeUp, controls.verdict()]);
     if (!verdict) break;
     judged.push({ word, verdict });
     showVerdict(verdict);
-    await Promise.race([timeUp, sleep(VERDICT_HOLD_MS).then(controls.settled)]);
+    playing = await Promise.race([timeUp, untilNextTurn(controls)]);
     verdictPoster.hidden = true;
   }
   setPoster(wordPoster, "¡Tiempo!");

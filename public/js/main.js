@@ -5,11 +5,9 @@ import { chooseControls, playRound } from "./round.js";
 import { setUpSettings } from "./settings-screen.js";
 import { getSettings } from "./settings.js";
 import { requestTiltAccess } from "./tilt.js";
-import { createWordQueue } from "./words.js";
 
 const byId = (id) => document.getElementById(id);
 const screens = document.querySelectorAll(".screen");
-const queues = new Map(DECKS.map((deck) => [deck, createWordQueue(deck.words)]));
 
 function show(id) {
   for (const screen of screens) screen.hidden = screen.id !== id;
@@ -51,7 +49,7 @@ async function play(deck) {
   const controls = await chooseControls(round.signal);
   if (controls) {
     show("stage");
-    openResults(deck, await playRound(queues.get(deck), controls, getSettings().seconds));
+    openResults(deck, await playRound(deck.words, controls, getSettings().seconds));
   } else {
     show("home");
   }

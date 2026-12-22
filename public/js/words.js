@@ -1,19 +1,28 @@
-function shuffle(items) {
-  const shuffled = [...items];
-  for (let last = shuffled.length - 1; last > 0; last--) {
-    const pick = Math.floor(Math.random() * (last + 1));
-    [shuffled[last], shuffled[pick]] = [shuffled[pick], shuffled[last]];
-  }
-  return shuffled;
+import { readStored, writeStored } from "./storage.js";
+
+const STORAGE_KEY = "charadas-dealt-words";
+const RETURNING_SHARE = 0.5;
+
+const pickRandom = (items) => items[Math.floor(Math.random() * items.length)];
+
+function readDealt() {
+  const dealt = readStored(STORAGE_KEY);
+  return Array.isArray(dealt) ? dealt : [];
 }
 
-/** Deals a deck in random order and reshuffles once it runs out. */
-export function createWordQueue(words) {
-  let remaining = [];
-  return {
-    next() {
-      if (remaining.length === 0) remaining = shuffle(words);
-      return remaining.pop();
-    },
-  };
+/** Picks a random word not yet dealt from any deck; a finished deck gets its oldest words back. */
+export function dealWord(words) {
+  const dealt = new Set(readDealt());
+  let fresh = words.filter((word) => !dealt.has(word));
+  if (fresh.length === 0) {
+    const inDeck = new Set(words);
+    const oldestFirst = [...dealt].filter((word) => inDeck.has(word));
+    fresh = oldestFirst.slice(0, Math.ceil(words.length * RETURNING_SHARE));
+    for (const word of fresh) dealt.delete(word);
+  }
+  const word = pickRandom(fresh);
+  writeStored(STORAGE_KEY, [...dealt, word]);
+  return word;
 }
+
+export const forgetDealtWords = () => writeStored(STORAGE_KEY, []);

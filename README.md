@@ -32,12 +32,20 @@ The site is static HTML, CSS, and ES modules in `public/`, with no build step.
 | File                         | Purpose                                             |
 | ---------------------------- | --------------------------------------------------- |
 | `public/js/decks.js`         | Decks and words. Add a deck here; nothing else changes. |
+| `public/js/words.js`         | Deals words without repeating them                  |
 | `public/js/tilt.js`          | Turns sensor readings into poses                    |
 | `public/js/controls.js`      | Tilt and button controls, with the same interface   |
 | `public/js/round.js`         | Countdown, clock, and the word loop                 |
 | `public/js/settings.js`      | Round length and vibration, saved in the browser    |
 | `public/js/haptics.js`       | Vibration patterns for each cue                     |
 | `public/js/poster-layout.js` | Breaks and sizes words to fill the screen           |
+
+## Words
+
+- A word that has been shown does not come back, in any deck, even after a
+  reload. The browser remembers the words, so each phone keeps its own list.
+- When a deck runs out, the half that was shown longest ago returns.
+- Remix is built from every other deck, so new words join it automatically.
 
 ## Motion
 
