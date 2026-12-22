@@ -5,78 +5,208 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Charadas</title>
     <meta name="description" content="Ponte el teléfono en la frente y adivina la palabra con las pistas de tus amigos.">
-    <meta name="theme-color" content="#ffd91a">
+    <meta name="theme-color" content="#2141d8">
     <link rel="icon" href="favicon.svg">
-    <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="styles.css">
     <script type="module" src="js/main.js"></script>
   </head>
   <body>
-    <main id="home" class="screen" tabindex="-1">
-      <header class="masthead">
-        <h1 id="title" class="poster">Charadas</h1>
-        <p>Elige un tema, ponte el teléfono en la frente y adivina con las pistas de tus amigos.</p>
-        <div class="round-line">
-          <p>Rondas de <span id="home-seconds"></span> segundos</p>
-          <button id="open-settings">Ajustes</button>
+    <svg hidden>
+      <defs>
+        <symbol id="icon-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></symbol>
+        <symbol id="icon-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+        <symbol id="icon-down" viewBox="0 0 24 24"><path d="M12 5v14m7-7-7 7-7-7"/></symbol>
+        <symbol id="icon-up" viewBox="0 0 24 24"><path d="M12 19V5m-7 7 7-7 7 7"/></symbol>
+        <symbol id="icon-skip" viewBox="0 0 24 24"><path d="M5 5l9 7-9 7zM19 5v14"/></symbol>
+        <symbol id="icon-close" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+        <symbol id="icon-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7m7 7H5"/></symbol>
+      </defs>
+    </svg>
+
+    <main>
+      <section id="home" class="screen min-h-svh bg-table text-paper [--focus:var(--color-paper)]" tabindex="-1" aria-labelledby="home-title">
+        <div class="mx-auto max-w-6xl p-edge lg:grid lg:grid-cols-[20rem_1fr] lg:items-start lg:gap-12 lg:py-12">
+          <header class="lg:sticky lg:top-12">
+            <div class="flex items-center gap-4 lg:flex-col-reverse lg:items-start lg:gap-6">
+              <div class="flex-1">
+                <h1 id="home-title" class="text-[min(12vw,3rem)] leading-tight font-bold tracking-tight lg:text-7xl lg:leading-none">Charadas</h1>
+                <p class="mt-2 text-lg leading-snug text-pretty lg:text-xl lg:text-balance">Ponte el teléfono en la frente y adivina con las pistas de tus amigos.</p>
+              </div>
+              <div class="player w-[min(30vw,8rem)] shrink-0 lg:w-56 [--screen:var(--color-sun)]" aria-hidden="true">
+                <span class="player-phone">Taco</span>
+                <img src="img/thinking.webp" width="256" height="256" alt="">
+              </div>
+            </div>
+          </header>
+          <div class="mt-7 lg:mt-0">
+            <div class="flex items-center justify-between gap-4">
+              <h2 class="text-2xl font-semibold">Elige un tema</h2>
+              <button id="open-settings" class="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-paper px-4 text-lg font-medium hover:bg-paper hover:text-ink">
+                <svg class="size-5" aria-hidden="true"><use href="#icon-settings"/></svg>
+                Ajustes
+              </button>
+            </div>
+            <ul id="decks" class="mt-4 grid grid-cols-2 gap-x-3 gap-y-4 pb-6 sm:grid-cols-3 lg:gap-x-5 lg:gap-y-6"></ul>
+          </div>
         </div>
-      </header>
-      <ul id="decks"></ul>
+      </section>
+
+      <section id="ready" class="screen group/ready min-h-svh bg-(--deck)" tabindex="-1" aria-labelledby="ready-title" hidden>
+        <div class="mx-auto flex min-h-svh max-w-xl flex-col gap-4 p-edge short:max-w-4xl short:gap-2">
+          <div class="flex items-center justify-between">
+            <button id="leave" class="-ml-2 inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-lg font-medium hover:bg-ink hover:text-paper">
+              <svg class="size-5" aria-hidden="true"><use href="#icon-back"/></svg>
+              Volver
+            </button>
+            <p class="text-lg font-medium"><span id="ready-seconds"></span> segundos</p>
+          </div>
+
+          <div class="my-auto grid gap-6 short:items-center short:gap-8 short:group-data-[controls=tilt]/ready:grid-cols-2">
+            <div>
+              <div class="flex items-center gap-4 group-data-[controls=buttons]/ready:flex-col group-data-[controls=buttons]/ready:items-start short:flex-row!">
+                <img id="ready-image" class="size-20 group-data-[controls=buttons]/ready:size-44 short:size-16!" width="256" height="256" alt="">
+                <div>
+                  <h1 id="ready-title" class="text-4xl leading-tight font-bold"></h1>
+                  <p id="ready-rule" class="text-lg leading-snug text-pretty"></p>
+                </div>
+              </div>
+              <div class="mt-6 short:mt-4" aria-live="polite">
+                <div class="hidden group-data-[controls=tilt]/ready:block">
+                  <h2 class="text-2xl leading-tight font-semibold text-balance">Ponte el teléfono de lado en la frente</h2>
+                  <p class="mt-1 text-lg leading-snug text-pretty">La ronda empieza sola, con una cuenta de tres.</p>
+                </div>
+                <div class="hidden group-data-[controls=buttons]/ready:block">
+                  <h2 class="text-2xl leading-tight font-semibold text-balance">Aquí se juega con botones</h2>
+                  <p class="mt-1 text-lg leading-snug text-pretty">Este equipo no detecta la inclinación. Quien adivina no mira la pantalla, y otra persona toca Correcto o Paso.</p>
+                </div>
+              </div>
+            </div>
+
+            <ul class="hidden grid-cols-2 gap-3 text-center group-data-[controls=tilt]/ready:grid">
+              <li class="rounded-3xl bg-yes px-2 pt-5 pb-4">
+                <div class="player mx-auto w-24 short:w-20" data-tilt="down" aria-hidden="true">
+                  <span class="player-phone"><svg class="size-[24cqw]"><use href="#icon-down"/></svg></span>
+                  <img src="img/grinning.webp" width="256" height="256" alt="">
+                </div>
+                <p class="mt-3 text-xl font-semibold">Correcto</p>
+                <p class="leading-snug">Inclina hacia abajo</p>
+              </li>
+              <li class="rounded-3xl bg-ink px-2 pt-5 pb-4 text-paper">
+                <div class="player mx-auto w-24 short:w-20" data-tilt="up" aria-hidden="true">
+                  <span class="player-phone"><svg class="size-[24cqw]"><use href="#icon-up"/></svg></span>
+                  <img src="img/thinking.webp" width="256" height="256" alt="">
+                </div>
+                <p class="mt-3 text-xl font-semibold">Paso</p>
+                <p class="leading-snug">Inclina hacia arriba</p>
+              </li>
+            </ul>
+          </div>
+
+          <div id="ready-bar" class="pb-2">
+            <button id="use-buttons" class="btn w-full" value="buttons">Jugar con botones</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="stage" class="screen group/stage fixed inset-0 flex flex-col overflow-hidden bg-(--deck) select-none" tabindex="-1" aria-label="Ronda" hidden>
+        <div class="h-3 shrink-0 bg-ink/15" aria-hidden="true"><div id="time-left" class="h-full origin-left bg-ink"></div></div>
+        <div class="flex items-center justify-between gap-4 px-edge pt-3 group-data-[controls=tilt]/stage:justify-center">
+          <button id="finish" class="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-lg font-medium group-data-[controls=tilt]/stage:absolute group-data-[controls=tilt]/stage:bottom-2 hover:bg-ink hover:text-paper">
+            <svg class="size-5" aria-hidden="true"><use href="#icon-close"/></svg>
+            Terminar
+          </button>
+          <p id="clock" role="timer" class="min-w-[2.2em] rounded-full px-4 text-center text-4xl leading-tight font-bold tabular-nums data-hurry:bg-ink data-hurry:text-paper"></p>
+        </div>
+        <p id="word" class="pointer-events-none mx-edge my-2 grid min-h-0 flex-1 items-center text-center leading-none font-bold text-balance contain-size group-data-[controls=tilt]/stage:mb-12"></p>
+        <div id="judge-bar" class="grid grid-cols-2 gap-3 px-edge pb-edge">
+          <button class="btn min-h-20 px-3 text-[min(6vw,1.5rem)] text-paper [--face:var(--color-ink)] [--side:#000]" value="pass">
+            <svg class="size-7 shrink-0" aria-hidden="true"><use href="#icon-skip"/></svg>
+            Paso
+          </button>
+          <button class="btn min-h-20 px-3 text-[min(6vw,1.5rem)] [--face:var(--color-yes)]" value="correct">
+            <svg class="size-7 shrink-0" aria-hidden="true"><use href="#icon-check"/></svg>
+            Correcto
+          </button>
+        </div>
+        <div id="verdict" role="status" class="group/verdict pointer-events-none absolute inset-0 grid place-content-center justify-items-center opacity-0 @container-size data-verdict:opacity-100 data-[verdict=correct]:bg-yes data-[verdict=pass]:bg-ink data-[verdict=pass]:text-paper data-[verdict=timeUp]:bg-sun">
+          <svg class="hidden size-[34cqmin] group-data-[verdict=correct]/verdict:block" aria-hidden="true"><use href="#icon-check"/></svg>
+          <svg class="hidden size-[34cqmin] group-data-[verdict=pass]/verdict:block" aria-hidden="true"><use href="#icon-skip"/></svg>
+          <span id="verdict-label" class="text-[min(20cqw,40cqh)] leading-none font-bold"></span>
+        </div>
+      </section>
+
+      <section id="results" class="screen min-h-svh bg-table text-paper [--focus:var(--color-paper)]" tabindex="-1" aria-labelledby="score" hidden>
+        <div class="mx-auto flex min-h-svh max-w-xl flex-col gap-6 px-edge pt-edge">
+          <div class="flex items-center gap-5">
+            <div class="player w-[min(30vw,8rem)] shrink-0 [--screen:var(--deck)]" aria-hidden="true">
+              <span id="score-phone" class="player-phone text-[28cqw]"></span>
+              <img src="img/star-struck.webp" width="256" height="256" alt="">
+            </div>
+            <div>
+              <h1 id="score" class="text-[min(9.5vw,2.75rem)] leading-tight font-bold"></h1>
+              <p id="results-deck" class="text-lg font-medium"></p>
+            </div>
+          </div>
+          <p id="no-words" class="text-lg text-pretty">No se marcó ninguna palabra. Si el teléfono no sintió el movimiento, inclínalo más o juega con botones.</p>
+          <section id="correct-section">
+            <h2 class="flex items-center gap-2 text-xl font-semibold">
+              <span class="grid size-8 place-items-center rounded-full bg-yes text-ink"><svg class="size-5" aria-hidden="true"><use href="#icon-check"/></svg></span>
+              Correcto
+            </h2>
+            <ul id="correct-words" class="mt-3 flex flex-wrap gap-2 *:rounded-2xl *:bg-paper *:px-4 *:py-2 *:text-lg *:font-medium *:text-ink"></ul>
+          </section>
+          <section id="pass-section">
+            <h2 class="flex items-center gap-2 text-xl font-semibold">
+              <span class="grid size-8 place-items-center rounded-full bg-ink text-paper"><svg class="size-4" aria-hidden="true"><use href="#icon-skip"/></svg></span>
+              Paso
+            </h2>
+            <ul id="pass-words" class="mt-3 flex flex-wrap gap-2 *:rounded-2xl *:bg-ink *:px-4 *:py-2 *:text-lg *:font-medium"></ul>
+          </section>
+          <div class="sticky bottom-0 mt-auto grid grid-cols-2 gap-3 bg-table pt-3 pb-[calc(var(--spacing-edge)+0.5rem)]">
+            <button id="change-deck" class="btn px-3">Cambiar tema</button>
+            <button id="again" class="btn px-3 [--face:var(--color-sun)]">Otra ronda</button>
+          </div>
+        </div>
+      </section>
     </main>
 
-    <main id="settings" class="screen" tabindex="-1" hidden>
-      <h1 id="settings-title" class="poster"></h1>
-      <fieldset>
-        <legend>Segundos por ronda</legend>
-        <div id="round-options"></div>
+    <dialog id="settings" class="m-auto mb-0 w-full max-w-lg rounded-t-[2rem] bg-paper p-6 pb-[calc(var(--spacing-edge)+1rem)] text-ink backdrop:bg-ink/70 sm:mb-auto sm:rounded-[2rem]" aria-labelledby="settings-title" closedby="any" autofocus>
+      <h2 id="settings-title" class="text-3xl font-bold">Ajustes</h2>
+      <fieldset class="mt-6">
+        <legend class="text-xl font-semibold">Segundos por ronda</legend>
+        <div id="round-options" class="mt-3 grid grid-cols-4 gap-2"></div>
       </fieldset>
-      <label id="vibration-setting" class="setting">
-        <span><strong>Vibración</strong> Un toque al acertar, dos al pasar y uno largo cuando se acaba el tiempo.</span>
-        <input id="vibration" type="checkbox">
+      <label id="vibration-setting" class="mt-7 flex items-center justify-between gap-5">
+        <span>
+          <span class="block text-xl font-semibold">Vibración</span>
+          <span class="block leading-snug text-pretty">Un toque al acertar, dos al pasar y uno largo cuando se acaba el tiempo.</span>
+        </span>
+        <input id="vibration" type="checkbox" role="switch" class="relative h-9 w-16 shrink-0 cursor-pointer appearance-none rounded-full border-2 border-ink bg-paper transition-colors before:absolute before:top-1 before:left-1 before:size-6 before:rounded-full before:bg-ink before:transition-transform checked:bg-yes checked:before:translate-x-7 motion-reduce:transition-none motion-reduce:before:transition-none">
       </label>
-      <p id="no-vibration" class="setting">Este navegador no permite vibrar. Quita el modo silencio y sube el volumen para oír los avisos.</p>
-      <div class="bar">
-        <button id="close-settings">Listo</button>
+      <div id="no-vibration" class="mt-7">
+        <h3 class="text-xl font-semibold">Vibración</h3>
+        <p class="leading-snug text-pretty">Este navegador no puede vibrar. En Android, Chrome sí puede. Los sonidos funcionan igual: sube el volumen y quita el modo silencio.</p>
       </div>
-    </main>
+      <form method="dialog" class="mt-8">
+        <button class="btn w-full [--face:var(--color-sun)]">Listo</button>
+      </form>
+    </dialog>
 
-    <main id="ready" class="screen" tabindex="-1" hidden>
-      <p class="deck-line"><strong id="ready-deck"></strong> <span id="ready-rule"></span></p>
-      <h1 id="ready-title" class="poster"></h1>
-      <dl class="moves">
-        <div class="pass"><dt>Paso</dt><dd>Inclina la cabeza hacia arriba</dd></div>
-        <div class="correct"><dt>Correcto</dt><dd>Inclina la cabeza hacia abajo</dd></div>
-      </dl>
-      <div id="ready-bar" class="bar">
-        <button value="back">Volver</button>
-        <button value="buttons">Jugar con botones</button>
-      </div>
-    </main>
+    <template id="deck-card">
+      <li>
+        <button class="press flex h-32 w-full flex-col justify-end rounded-3xl p-4 text-left text-ink relative overflow-hidden hover:brightness-105 sm:h-36 [--face:var(--deck)]">
+          <img class="absolute top-2 right-2 size-20 sm:size-24" width="256" height="256" alt="">
+          <span class="relative text-xl leading-none font-semibold"></span>
+        </button>
+      </li>
+    </template>
 
-    <main id="stage" class="screen" tabindex="-1" hidden>
-      <p class="deck-line"><strong id="stage-deck"></strong> <span id="clock" role="timer"></span></p>
-      <p id="word" class="poster"></p>
-      <div id="judge-bar" class="bar">
-        <button class="pass" value="pass">Paso</button>
-        <button class="correct" value="correct">Correcto</button>
-      </div>
-      <p id="verdict" class="poster" role="status" hidden></p>
-    </main>
-
-    <main id="results" class="screen" tabindex="-1" hidden>
-      <h1 id="score" class="poster"></h1>
-      <section id="correct-section">
-        <h2 class="correct">Correcto</h2>
-        <ul id="correct-words"></ul>
-      </section>
-      <section id="pass-section">
-        <h2 class="pass">Paso</h2>
-        <ul id="pass-words"></ul>
-      </section>
-      <div class="bar">
-        <button id="change-deck">Cambiar tema</button>
-        <button id="again">Otra ronda</button>
-      </div>
-    </main>
+    <template id="round-option">
+      <label class="relative grid min-h-14 place-items-center rounded-2xl border-2 border-ink text-2xl font-semibold has-checked:bg-ink has-checked:text-paper has-focus-visible:outline-4 has-focus-visible:outline-offset-3 has-focus-visible:outline-ink">
+        <input type="radio" name="seconds" class="absolute inset-0 cursor-pointer appearance-none opacity-0">
+        <span></span>
+      </label>
+    </template>
   </body>
 </html>

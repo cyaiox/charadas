@@ -1,3 +1,10 @@
+const SUN = "#ffd84d";
+const ROSE = "#ff9ec4";
+const AQUA = "#7fe3de";
+const PEACH = "#ffb273";
+const SKY = "#a9d6ff";
+const LILAC = "#cdb8ff";
+
 const DESCRIBE = "Den pistas sin decir la palabra.";
 const MIME = "Actúenla sin hablar.";
 const HUM = "Tarareen la melodía, sin cantar la letra.";
@@ -7,6 +14,8 @@ const ANYTHING = "Den pistas, actúen o tarareen, sin decir la palabra.";
 const THEMES = [
   {
     name: "Animales",
+    image: "lion",
+    color: AQUA,
     rule: DESCRIBE,
     words: [
       "Elefante", "Jirafa", "Pingüino", "Canguro", "Cocodrilo", "Perezoso", "Guacamaya", "Llama", "Pulpo", "Tiburón",
@@ -25,6 +34,8 @@ const THEMES = [
   },
   {
     name: "Comida",
+    image: "taco",
+    color: ROSE,
     rule: DESCRIBE,
     words: [
       "Arepa", "Empanada", "Tacos", "Ceviche", "Asado", "Sushi", "Pizza", "Hamburguesa", "Papas fritas", "Lasaña",
@@ -46,6 +57,8 @@ const THEMES = [
   },
   {
     name: "Películas",
+    image: "popcorn",
+    color: SUN,
     rule: DESCRIBE,
     words: [
       "Titanic", "El rey león", "Tiburón", "Harry Potter", "El señor de los anillos", "Matrix", "Avatar", "Rocky",
@@ -70,6 +83,8 @@ const THEMES = [
   },
   {
     name: "Disney",
+    image: "castle",
+    color: SKY,
     rule: DESCRIBE,
     words: [
       "Mickey Mouse", "Minnie Mouse", "Pato Donald", "Daisy", "Goofy", "Pluto", "Chip y Dale", "Rico McPato",
@@ -94,6 +109,8 @@ const THEMES = [
   },
   {
     name: "Series",
+    image: "television",
+    color: PEACH,
     rule: DESCRIBE,
     words: [
       "Breaking Bad", "Juego de tronos", "Friends", "La casa de papel", "Stranger Things", "The Office",
@@ -115,6 +132,8 @@ const THEMES = [
   },
   {
     name: "Mímica",
+    image: "masks",
+    color: LILAC,
     rule: MIME,
     words: [
       "Cepillarse los dientes", "Cambiar un pañal", "Andar en bicicleta", "Pescar", "Planchar", "Bailar salsa",
@@ -148,6 +167,8 @@ const THEMES = [
   },
   {
     name: "Famosos",
+    image: "star-struck",
+    color: AQUA,
     rule: DESCRIBE,
     words: [
       "Shakira", "Lionel Messi", "Diego Maradona", "Pelé", "Cristiano Ronaldo", "Frida Kahlo", "Bad Bunny", "Karol G",
@@ -180,6 +201,8 @@ const THEMES = [
   },
   {
     name: "Canciones",
+    image: "microphone",
+    color: SUN,
     rule: HUM,
     words: [
       "Despacito", "La bamba", "Bésame mucho", "Cielito lindo", "Macarena", "La camisa negra", "Waka Waka",
@@ -216,6 +239,8 @@ const THEMES = [
   },
   {
     name: "Personajes",
+    image: "superhero",
+    color: SKY,
     rule: DESCRIBE,
     words: [
       "Sherlock Holmes", "Drácula", "Frankenstein", "La momia", "El hombre lobo", "El hombre invisible",
@@ -235,6 +260,8 @@ const THEMES = [
   },
   {
     name: "Caricaturas",
+    image: "crayon",
+    color: ROSE,
     rule: DESCRIBE,
     words: [
       "Homero Simpson", "Marge Simpson", "Bart Simpson", "Lisa Simpson", "Bob Esponja", "Patricio Estrella",
@@ -256,6 +283,8 @@ const THEMES = [
   },
   {
     name: "Videojuegos",
+    image: "video-game",
+    color: PEACH,
     rule: DESCRIBE,
     words: [
       "Super Mario", "Luigi", "Princesa Peach", "Bowser", "Yoshi", "Mario Kart", "Donkey Kong", "Zelda", "Kirby",
@@ -276,6 +305,8 @@ const THEMES = [
   },
   {
     name: "Deportes",
+    image: "soccer-ball",
+    color: SUN,
     rule: DESCRIBE,
     words: [
       "Fútbol", "Baloncesto", "Béisbol", "Voleibol", "Tenis", "Tenis de mesa", "Bádminton", "Golf",
@@ -295,6 +326,8 @@ const THEMES = [
   },
   {
     name: "Objetos",
+    image: "umbrella",
+    color: AQUA,
     rule: DESCRIBE,
     words: [
       "Cepillo de dientes", "Paraguas", "Escoba", "Aspiradora", "Lavadora", "Refrigerador", "Microondas", "Licuadora",
@@ -315,6 +348,8 @@ const THEMES = [
   },
   {
     name: "Oficios",
+    image: "helmet",
+    color: SKY,
     rule: DESCRIBE,
     words: [
       "Bombero", "Astronauta", "Dentista", "Cirujano", "Enfermera", "Veterinario", "Maestra", "Panadero", "Carnicero",
@@ -341,6 +376,8 @@ const THEMES = [
   },
   {
     name: "Lugares",
+    image: "globe",
+    color: LILAC,
     rule: DESCRIBE,
     words: [
       "Machu Picchu", "Torre Eiffel", "Salto Ángel", "Cataratas del Iguazú", "Islas Galápagos", "Río de Janeiro",
@@ -368,6 +405,8 @@ const THEMES = [
   },
   {
     name: "Dichos",
+    image: "parrot",
+    color: PEACH,
     rule: SAYING,
     words: [
       "Más vale tarde que nunca", "Más vale prevenir que lamentar", "Más vale pájaro en mano",
@@ -398,6 +437,8 @@ const THEMES = [
   },
   {
     name: "Navidad",
+    image: "christmas-tree",
+    color: ROSE,
     rule: DESCRIBE,
     words: [
       "Papá Noel", "Árbol de Navidad", "Rodolfo el reno", "Trineo", "Duende", "Regalo", "Pesebre",
@@ -421,6 +462,8 @@ const THEMES = [
 
 const remix = {
   name: "Remix",
+  image: "mirror-ball",
+  color: LILAC,
   rule: ANYTHING,
   words: [...new Set(THEMES.flatMap((deck) => deck.words))],
 };

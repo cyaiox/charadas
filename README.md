@@ -13,12 +13,15 @@ Play it at <https://cyaiox.github.io/charadas/> or <https://charadas.fly.dev>.
 ## Commands
 
 ```bash
-bun run dev      # serve public/ locally
+bun install      # install Tailwind
+bun run dev      # serve public/ locally and rebuild the styles on change
+bun run build    # build public/styles.css
 bun test         # run the tests
 bun run deploy   # deploy to Fly.io
 ```
 
-Every push to `main` runs the tests and publishes `public/` to GitHub Pages.
+Every push to `main` runs the tests, builds the styles, and publishes `public/`
+to GitHub Pages.
 Fly.io only updates when you run `bun run deploy`. Keep paths in `public/`
 relative, because Pages serves the site under `/charadas/`.
 
@@ -27,18 +30,20 @@ phone against the deployed site.
 
 ## Layout
 
-The site is static HTML, CSS, and ES modules in `public/`, with no build step.
+The site is static HTML and ES modules in `public/`. Tailwind builds
+`styles/app.css` into `public/styles.css`, which is not committed.
 
 | File                         | Purpose                                             |
 | ---------------------------- | --------------------------------------------------- |
-| `public/js/decks.js`         | Decks and words. Add a deck here; nothing else changes. |
+| `public/js/decks.js`         | Decks: words, color, and picture                    |
 | `public/js/words.js`         | Deals words without repeating them                  |
 | `public/js/tilt.js`          | Turns sensor readings into poses                    |
 | `public/js/controls.js`      | Tilt and button controls, with the same interface   |
 | `public/js/round.js`         | Countdown, clock, and the word loop                 |
 | `public/js/settings.js`      | Round length and vibration, saved in the browser    |
 | `public/js/haptics.js`       | Vibration patterns for each cue                     |
-| `public/js/poster-layout.js` | Breaks and sizes words to fill the screen           |
+| `public/js/fit-text.js`      | Shows a word as large as its box allows             |
+| `styles/app.css`             | Colors, font, and the shared button and face styles |
 
 ## Words
 
@@ -46,6 +51,15 @@ The site is static HTML, CSS, and ES modules in `public/`, with no build step.
   reload. The browser remembers the words, so each phone keeps its own list.
 - When a deck runs out, the half that was shown longest ago returns.
 - Remix is built from every other deck, so new words join it automatically.
+
+## Design
+
+- To add a deck, add it to `decks.js` with one of the colors at the top of the
+  file, and put a 256 px picture in `public/img/`. The tests check that the
+  picture exists and that the color has at least 7:1 contrast with the text.
+- The face with a phone on its forehead is the `.player` style. It appears on
+  the home, instructions, and results screens.
+- Browser Back always returns to the deck list and stops the round.
 
 ## Motion
 
@@ -61,9 +75,15 @@ The site is static HTML, CSS, and ES modules in `public/`, with no build step.
 
 ## Vibration
 
-Vibration works in Chrome and Samsung Internet on Android. Safari on iPhone has
-no vibration support, so the settings screen shows a note there and the game
-relies on sound.
+Vibration works in Chrome and Samsung Internet on Android. Firefox and Safari
+have no vibration support, so the settings screen shows a note there and the
+game relies on sound.
 
-The font is [Archivo](https://github.com/Omnibus-Type/Archivo), under the SIL
-Open Font License in `public/fonts/LICENSE.txt`.
+## Credits
+
+- Font: [Fredoka](https://github.com/hafontia/Fredoka-One), SIL Open Font
+  License, in `public/fonts/LICENSE.txt`.
+- Pictures: [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) by
+  Microsoft, MIT License, in `public/img/LICENSE-fluent-emoji.txt`.
+- Icons: [Lucide](https://lucide.dev), ISC License, in
+  `public/img/LICENSE-lucide.txt`.

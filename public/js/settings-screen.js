@@ -1,38 +1,26 @@
 import { canVibrate, vibrate } from "./haptics.js";
 import { ROUND_OPTIONS, getSettings, saveSettings } from "./settings.js";
 
-const roundOptions = document.getElementById("round-options");
-const vibrationToggle = document.getElementById("vibration");
-const homeSeconds = document.getElementById("home-seconds");
-
-function showSeconds() {
-  homeSeconds.textContent = getSettings().seconds;
-}
+const byId = (id) => document.getElementById(id);
 
 function roundOption(seconds) {
-  const input = Object.assign(document.createElement("input"), {
-    type: "radio",
-    name: "seconds",
-    value: seconds,
-    checked: seconds === getSettings().seconds,
-  });
-  input.onchange = () => {
-    saveSettings({ seconds });
-    showSeconds();
-  };
-  const label = document.createElement("label");
-  label.append(input, String(seconds));
-  return label;
+  const option = byId("round-option").content.cloneNode(true);
+  const input = option.querySelector("input");
+  input.value = seconds;
+  input.checked = seconds === getSettings().seconds;
+  input.onchange = () => saveSettings({ seconds });
+  option.querySelector("span").textContent = seconds;
+  return option;
 }
 
 export function setUpSettings() {
-  roundOptions.append(...ROUND_OPTIONS.map(roundOption));
-  showSeconds();
-  document.getElementById("vibration-setting").hidden = !canVibrate();
-  document.getElementById("no-vibration").hidden = canVibrate();
-  vibrationToggle.checked = getSettings().vibration;
-  vibrationToggle.onchange = () => {
-    saveSettings({ vibration: vibrationToggle.checked });
+  byId("round-options").append(...ROUND_OPTIONS.map(roundOption));
+  byId("vibration-setting").hidden = !canVibrate();
+  byId("no-vibration").hidden = canVibrate();
+  const toggle = byId("vibration");
+  toggle.checked = getSettings().vibration;
+  toggle.onchange = () => {
+    saveSettings({ vibration: toggle.checked });
     vibrate("correct");
   };
 }

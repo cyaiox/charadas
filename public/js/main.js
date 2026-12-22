@@ -1,25 +1,34 @@
 import { unlockSound } from "./cues.js";
 import { DECKS } from "./decks.js";
-import { setPoster } from "./poster-text.js";
 import { chooseControls, playRound } from "./round.js";
 import { setUpSettings } from "./settings-screen.js";
 import { getSettings } from "./settings.js";
 import { requestTiltAccess } from "./tilt.js";
 
+const LEFT = "left";
+
 const byId = (id) => document.getElementById(id);
 const screens = document.querySelectorAll(".screen");
+const themeColor = document.querySelector("meta[name=theme-color]");
+
+let round;
+let chosenCard;
 
 function show(id) {
   for (const screen of screens) screen.hidden = screen.id !== id;
+  const { backgroundColor } = getComputedStyle(byId(id));
+  themeColor.content = backgroundColor;
+  document.documentElement.style.backgroundColor = backgroundColor;
   window.scrollTo(0, 0);
   byId(id).focus();
 }
 
 function openReady(deck) {
-  document.documentElement.style.setProperty("--slice", DECKS.indexOf(deck) / (DECKS.length - 1));
-  byId("ready-deck").textContent = deck.name;
+  document.documentElement.style.setProperty("--deck", deck.color);
+  byId("ready-image").src = `img/${deck.image}.webp`;
+  byId("ready-title").textContent = deck.name;
   byId("ready-rule").textContent = deck.rule;
-  byId("stage-deck").textContent = deck.name;
+  byId("ready-seconds").textContent = getSettings().seconds;
   show("ready");
 }
 
@@ -35,44 +44,55 @@ function fillWords(verdict, judged) {
 function openResults(deck, judged) {
   const score = fillWords("correct", judged);
   fillWords("pass", judged);
+  byId("score").textContent = score === 1 ? "1 correcta" : `${score} correctas`;
+  byId("score-phone").textContent = score;
+  byId("results-deck").textContent = deck.name;
+  byId("no-words").hidden = judged.length > 0;
   byId("again").onclick = () => play(deck);
   show("results");
-  setPoster(byId("score"), score === 1 ? "1 correcta" : `${score} correctas`);
 }
 
 async function play(deck) {
   unlockSound();
   openReady(deck);
+  const current = new AbortController();
+  const { signal } = current;
+  round = current;
   await requestTiltAccess();
   const screenLock = await navigator.wakeLock?.request("screen").catch(() => null);
-  const round = new AbortController();
-  const controls = await chooseControls(round.signal);
+  const controls = await chooseControls(signal);
   if (controls) {
     show("stage");
-    openResults(deck, await playRound(deck.words, controls, getSettings().seconds));
-  } else {
-    show("home");
+    const judged = await playRound(deck.words, controls, getSettings().seconds, signal);
+    if (signal.reason !== LEFT) openResults(deck, judged);
   }
-  round.abort();
+  current.abort();
   screenLock?.release();
 }
 
-function deckButton(deck) {
-  const button = document.createElement("button");
-  button.className = "deck poster";
-  button.onclick = () => play(deck);
-  setPoster(button, deck.name);
-  const item = document.createElement("li");
-  item.append(button);
-  return item;
+function deckCard(deck) {
+  const card = byId("deck-card").content.cloneNode(true);
+  const button = card.querySelector("button");
+  button.style.setProperty("--deck", deck.color);
+  button.querySelector("img").src = `img/${deck.image}.webp`;
+  button.querySelector("span").textContent = deck.name;
+  button.onclick = () => {
+    chosenCard = button;
+    history.pushState(null, "");
+    play(deck);
+  };
+  return card;
 }
 
-await document.fonts.load("900 100px Archivo");
-setPoster(byId("title"), "Charadas");
-setPoster(byId("settings-title"), "Ajustes");
-setPoster(byId("ready-title"), "Ponte el teléfono en la frente");
-byId("decks").append(...DECKS.map(deckButton));
-byId("change-deck").onclick = () => show("home");
-byId("open-settings").onclick = () => show("settings");
-byId("close-settings").onclick = () => show("home");
+window.addEventListener("popstate", () => {
+  round?.abort(LEFT);
+  show("home");
+  chosenCard?.focus();
+});
+
+byId("decks").append(...DECKS.map(deckCard));
+byId("leave").onclick = () => history.back();
+byId("change-deck").onclick = () => history.back();
+byId("finish").onclick = () => round.abort();
+byId("open-settings").onclick = () => byId("settings").showModal();
 setUpSettings();

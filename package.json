@@ -3,8 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "bunx serve public",
+    "dev": "bun run build --watch & bunx serve public",
+    "build": "tailwindcss -i styles/app.css -o public/styles.css --minify",
     "test": "bun test",
     "deploy": "fly deploy --ha=false"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "4.3.5",
+    "tailwindcss": "4.3.5"
   }
 }

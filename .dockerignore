@@ -1,3 +1,6 @@
 *
 !Caddyfile
+!package.json
+!bun.lock
+!styles
 !public

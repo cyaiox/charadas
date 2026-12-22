@@ -1,0 +1,154 @@
+@import "tailwindcss" source(none);
+@source "../public/index.html";
+@source "../public/js";
+
+@font-face {
+  font-family: Fredoka;
+  src: url("fonts/fredoka.woff2") format("woff2");
+  font-weight: 300 700;
+  font-display: swap;
+}
+
+@theme {
+  --font-sans: Fredoka, ui-rounded, system-ui, sans-serif;
+
+  --color-*: initial;
+  --color-table: #2141d8;
+  --color-ink: #0b1647;
+  --color-paper: #ffffff;
+  --color-sun: #ffd84d;
+  --color-yes: #3ddc84;
+
+  --spacing-edge: max(
+    1rem,
+    env(safe-area-inset-top),
+    env(safe-area-inset-right),
+    env(safe-area-inset-bottom),
+    env(safe-area-inset-left)
+  );
+}
+
+@custom-variant short (@media (max-height: 30rem) and (orientation: landscape));
+
+@layer base {
+  html {
+    background: var(--color-table);
+    color: var(--color-ink);
+    scrollbar-gutter: stable;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  button,
+  label {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline: 4px solid var(--focus, var(--color-ink));
+    outline-offset: 3px;
+  }
+
+  .screen:focus,
+  dialog:focus {
+    outline: none;
+  }
+}
+
+@utility press {
+  --edge-color: var(--side, oklch(from var(--face, var(--color-paper)) calc(l * 0.74) c h));
+  background: var(--face, var(--color-paper));
+  box-shadow: 0 5px 0 var(--edge-color);
+  transition:
+    transform 90ms ease-out,
+    box-shadow 90ms ease-out;
+
+  &:active {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 var(--edge-color);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply press inline-flex min-h-14 items-center justify-center gap-2 rounded-full px-6 text-xl font-semibold text-ink;
+  }
+
+  .player {
+    container-type: inline-size;
+    position: relative;
+    perspective: 80cqw;
+  }
+
+  .player img {
+    margin-top: 17cqw;
+  }
+
+  .player-phone {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 82cqw;
+    height: 40cqw;
+    border: 4cqw solid var(--color-ink);
+    border-radius: 9cqw;
+    background: var(--screen, var(--color-paper));
+    color: var(--color-ink);
+    font-size: 21cqw;
+    font-weight: 700;
+    line-height: 1;
+    translate: -50% 0;
+    rotate: -4deg;
+  }
+
+  .player[data-tilt="down"] .player-phone {
+    top: 16cqw;
+    transform: rotateX(-42deg);
+    rotate: none;
+  }
+
+  .player[data-tilt="up"] .player-phone {
+    top: -4cqw;
+    transform: rotateX(42deg);
+    rotate: none;
+  }
+}
+
+#stage[data-turn="90"],
+#stage[data-turn="-90"] {
+  inset: 50% auto auto 50%;
+  width: 100dvh;
+  height: 100dvw;
+  translate: -50% -50%;
+}
+
+#stage[data-turn="90"] {
+  rotate: 90deg;
+}
+
+#stage[data-turn="-90"] {
+  rotate: -90deg;
+}
