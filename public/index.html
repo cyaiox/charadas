@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Charadas</title>
+    <meta name="description" content="Ponte el teléfono en la frente y adivina la palabra con las pistas de tus amigos.">
+    <meta name="theme-color" content="#ffd91a">
+    <link rel="icon" href="favicon.svg">
+    <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="styles.css">
+    <script type="module" src="js/main.js"></script>
+  </head>
+  <body>
+    <main id="home" class="screen" tabindex="-1">
+      <header class="masthead">
+        <h1 id="title" class="poster">Charadas</h1>
+        <p>Elige un tema, ponte el teléfono en la frente y adivina con las pistas de tus amigos. Tienes 60 segundos.</p>
+      </header>
+      <ul id="decks"></ul>
+    </main>
+
+    <main id="ready" class="screen" tabindex="-1" hidden>
+      <p class="deck-line"><strong id="ready-deck"></strong> <span id="ready-rule"></span></p>
+      <h1 id="ready-title" class="poster"></h1>
+      <dl class="moves">
+        <div class="pass"><dt>Paso</dt><dd>Inclina la cabeza hacia arriba</dd></div>
+        <div class="correct"><dt>Correcto</dt><dd>Inclina la cabeza hacia abajo</dd></div>
+      </dl>
+      <div id="ready-bar" class="bar">
+        <button value="back">Volver</button>
+        <button value="buttons">Jugar con botones</button>
+      </div>
+    </main>
+
+    <main id="stage" class="screen" tabindex="-1" hidden>
+      <p class="deck-line"><strong id="stage-deck"></strong> <span id="clock" role="timer"></span></p>
+      <p id="word" class="poster"></p>
+      <div id="judge-bar" class="bar">
+        <button class="pass" value="pass">Paso</button>
+        <button class="correct" value="correct">Correcto</button>
+      </div>
+      <p id="verdict" class="poster" role="status" hidden></p>
+    </main>
+
+    <main id="results" class="screen" tabindex="-1" hidden>
+      <h1 id="score" class="poster"></h1>
+      <section id="correct-section">
+        <h2 class="correct">Correcto</h2>
+        <ul id="correct-words"></ul>
+      </section>
+      <section id="pass-section">
+        <h2 class="pass">Paso</h2>
+        <ul id="pass-words"></ul>
+      </section>
+      <div class="bar">
+        <button id="change-deck">Cambiar tema</button>
+        <button id="again">Otra ronda</button>
+      </div>
+    </main>
+  </body>
+</html>

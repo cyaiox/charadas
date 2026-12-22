@@ -1,0 +1,10 @@
+{
+  "name": "charadas",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bunx serve public",
+    "test": "bun test",
+    "deploy": "fly deploy --ha=false"
+  }
+}

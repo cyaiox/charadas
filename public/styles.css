@@ -1,0 +1,276 @@
+@font-face {
+  font-family: Archivo;
+  src: url("fonts/archivo.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+}
+
+:root {
+  --yellow: #ffd91a;
+  --pink: #ff4f93;
+  --sky: #35b8f2;
+  --green: #1fd15f;
+  --black: #000;
+  --paper: #fff;
+  --ink-roll: linear-gradient(to bottom in oklab, var(--yellow), var(--pink), var(--sky));
+  --slice: 0;
+  --rule: 6px solid var(--black);
+  --edge: max(16px, env(safe-area-inset-top), env(safe-area-inset-right), env(safe-area-inset-bottom), env(safe-area-inset-left));
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html {
+  background: var(--paper);
+  color: var(--black);
+  font: 500 1.0625rem/1.35 Archivo, sans-serif;
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+ul {
+  list-style: none;
+}
+
+button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible {
+  outline: 4px solid var(--paper);
+  outline-offset: -10px;
+}
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  outline: none;
+}
+
+#ready,
+#stage,
+#results {
+  background: var(--ink-roll) 0 calc(var(--slice) * 100%) / 100% 500%;
+}
+
+.poster {
+  contain: size;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: left;
+}
+
+.poster-line,
+.poster-probe {
+  font-weight: 900;
+  line-height: 0.86;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.poster-probe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+}
+
+.correct {
+  background: var(--green);
+  color: var(--black);
+}
+
+.pass {
+  background: var(--black);
+  color: var(--paper);
+}
+
+.bar {
+  display: flex;
+  border-top: var(--rule);
+}
+
+.bar button {
+  flex: 1;
+  min-height: 72px;
+  padding: 12px;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.bar button + button {
+  border-left: var(--rule);
+}
+
+.deck-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: calc(var(--edge) * 0.6) var(--edge);
+  border-bottom: var(--rule);
+}
+
+.deck-line strong {
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+#home {
+  max-width: 32rem;
+  margin-inline: auto;
+  background: var(--ink-roll);
+}
+
+.masthead {
+  padding: var(--edge);
+}
+
+#title {
+  height: 92px;
+}
+
+#decks {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+#decks li {
+  display: flex;
+  flex: 1;
+  min-height: 72px;
+  border-top: var(--rule);
+}
+
+.deck {
+  flex: 1;
+  margin: 6px var(--edge);
+}
+
+.deck:active {
+  opacity: 0.6;
+}
+
+#ready-title {
+  flex: 1;
+  min-height: 200px;
+  margin: var(--edge);
+}
+
+.moves div {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 14px var(--edge);
+}
+
+.moves dt {
+  min-width: 6rem;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+#stage {
+  position: fixed;
+  inset: 0;
+  min-height: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#stage[data-turn="90"],
+#stage[data-turn="-90"] {
+  inset: 50% auto auto 50%;
+  width: 100dvh;
+  height: 100dvw;
+  translate: -50% -50%;
+}
+
+#stage[data-turn="90"] {
+  rotate: 90deg;
+}
+
+#stage[data-turn="-90"] {
+  rotate: -90deg;
+}
+
+#clock {
+  padding: 0 0.3em;
+  font-size: 2rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+#clock.hurry {
+  background: var(--black);
+  color: var(--paper);
+}
+
+#word {
+  flex: 1;
+  min-height: 0;
+  margin: var(--edge);
+}
+
+#verdict {
+  position: absolute;
+  inset: 0;
+  border: var(--edge) solid transparent;
+}
+
+#verdict[data-verdict="correct"] {
+  background: var(--green);
+}
+
+#verdict[data-verdict="pass"] {
+  background: var(--black);
+  color: var(--paper);
+}
+
+#score {
+  height: min(38svh, 280px);
+  margin: var(--edge);
+}
+
+#results h2 {
+  padding: 10px var(--edge);
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+#results ul {
+  padding: 14px var(--edge) 22px;
+  columns: 9rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+#results li {
+  padding-block: 3px;
+  break-inside: avoid;
+}
+
+#results .bar {
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  background: var(--paper);
+}
