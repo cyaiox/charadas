@@ -1,6 +1,7 @@
 import { buttonControls, tiltControls, untilButton } from "./controls.js";
 import { playCue } from "./cues.js";
 import { fitText } from "./fit-text.js";
+import { t } from "./i18n.js";
 import { isOnForehead, isUpright, stageTurn, trackTilt } from "./tilt.js";
 import { dealWord } from "./words.js";
 
@@ -9,7 +10,6 @@ const HURRY_SECONDS = 10;
 const SENSOR_WAIT_MS = 1000;
 const VERDICT_HOLD_MS = 450;
 const TIME_UP_HOLD_MS = 1500;
-const VERDICT_LABELS = { correct: "Correcto", pass: "Paso", timeUp: "¡Tiempo!" };
 
 const byId = (id) => document.getElementById(id);
 const stage = byId("stage");
@@ -32,7 +32,7 @@ const sleep = (ms, signal) =>
 
 function explainControls(controls) {
   byId("ready").dataset.controls = controls;
-  byId("use-buttons").textContent = controls === "buttons" ? "Empezar" : "Jugar con botones";
+  byId("use-buttons").textContent = t(controls === "buttons" ? "start" : "useButtons");
 }
 
 async function explainAvailableControls(tilt, signal) {
@@ -104,7 +104,7 @@ function runClock(seconds, signal) {
 
 function showVerdict(verdict) {
   verdictPanel.dataset.verdict = verdict;
-  byId("verdict-label").textContent = VERDICT_LABELS[verdict];
+  byId("verdict-label").textContent = t(verdict);
   playCue(verdict);
 }
 

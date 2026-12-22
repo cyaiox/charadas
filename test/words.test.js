@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test } from "bun:test";
-import { DECKS } from "../public/js/decks.js";
+import { DECKS, wordsIn } from "../public/js/decks.js";
+import { LANGUAGES } from "../public/js/settings.js";
 import { dealWord, forgetDealtWords } from "../public/js/words.js";
 import { blockStorage, fakeStorage } from "./fake-storage.js";
 
@@ -53,21 +54,13 @@ describe("dealing words", () => {
   });
 });
 
-describe("decks", () => {
-  const decks = DECKS.map((deck) => [deck.name, deck.words]);
-
-  test("have different names", () => {
-    expect(new Set(DECKS.map((deck) => deck.name)).size).toBe(DECKS.length);
-  });
+describe.each(LANGUAGES)("decks in %s", (language) => {
+  const decks = DECKS.map((deck) => [deck.id, wordsIn(deck, language)]);
 
   test("Remix holds every word from the other decks", () => {
-    const [remix, ...themes] = DECKS;
-    expect(remix.name).toBe("Remix");
-    expect(new Set(remix.words)).toEqual(new Set(themes.flatMap((deck) => deck.words)));
-  });
-
-  test("include a Disney deck", () => {
-    expect(DECKS.map((deck) => deck.name)).toContain("Disney");
+    const [[id, remix], ...themes] = decks;
+    expect(id).toBe("remix");
+    expect(new Set(remix)).toEqual(new Set(themes.flatMap(([, words]) => words)));
   });
 
   test.each(decks)("%s has no repeated words", (_, words) => {

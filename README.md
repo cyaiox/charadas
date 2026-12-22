@@ -35,7 +35,9 @@ The site is static HTML and ES modules in `public/`. Tailwind builds
 
 | File                         | Purpose                                             |
 | ---------------------------- | --------------------------------------------------- |
-| `public/js/decks.js`         | Decks: words, color, and picture                    |
+| `public/js/decks.js`         | Decks: color, picture, and rule                     |
+| `public/js/decks/`           | Words of every deck, one file per language          |
+| `public/js/messages.js`      | Texts of the interface in every language            |
 | `public/js/words.js`         | Deals words without repeating them                  |
 | `public/js/tilt.js`          | Turns sensor readings into poses                    |
 | `public/js/controls.js`      | Tilt and button controls, with the same interface   |
@@ -52,10 +54,20 @@ The site is static HTML and ES modules in `public/`. Tailwind builds
 - When a deck runs out, the half that was shown longest ago returns.
 - Remix is built from every other deck, so new words join it automatically.
 
+## Languages
+
+- The game is in Spanish and English. It starts in the browser's language, or in
+  Spanish if the browser uses neither. Players can change it under Ajustes.
+- Each language has its own word lists, because sayings, songs, and celebrities
+  do not translate.
+- `index.html` has no text of its own: a `data-t` key points to `messages.js`. The
+  tests fail when a text is missing in one language.
+
 ## Design
 
 - To add a deck, add it to `decks.js` with one of the colors at the top of the
-  file, and put a 256 px picture in `public/img/`. The tests check that the
+  file, put a 256 px picture in `public/img/`, and add its name and words in every
+  language. The tests check that the
   picture exists and that the color has at least 7:1 contrast with the text.
 - The face with a phone on its forehead is the `.player` style. It appears on
   the home, instructions, and results screens.

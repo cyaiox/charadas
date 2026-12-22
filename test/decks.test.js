@@ -18,7 +18,7 @@ function contrast(first, second) {
   return (light + 0.05) / (dark + 0.05);
 }
 
-test.each(DECKS)("$name has a picture and a color that keeps words readable", ({ image, color }) => {
+test.each(DECKS)("$id has a picture and a color that keeps words readable", ({ image, color }) => {
   expect(existsSync(new URL(`../public/img/${image}.webp`, import.meta.url))).toBe(true);
   expect(contrast(color, ink)).toBeGreaterThanOrEqual(ENHANCED_CONTRAST);
 });

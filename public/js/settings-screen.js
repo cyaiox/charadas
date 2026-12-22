@@ -1,20 +1,34 @@
 import { canVibrate, vibrate } from "./haptics.js";
-import { ROUND_OPTIONS, getSettings, saveSettings } from "./settings.js";
+import { translatePage } from "./i18n.js";
+import { LANGUAGES, ROUND_OPTIONS, getSettings, saveSettings } from "./settings.js";
+
+const LANGUAGE_NAMES = { es: "Español", en: "English" };
 
 const byId = (id) => document.getElementById(id);
 
-function roundOption(seconds) {
-  const option = byId("round-option").content.cloneNode(true);
+function choice(name, value, label, onChoose) {
+  const option = byId("choice").content.cloneNode(true);
   const input = option.querySelector("input");
-  input.value = seconds;
-  input.checked = seconds === getSettings().seconds;
-  input.onchange = () => saveSettings({ seconds });
-  option.querySelector("span").textContent = seconds;
+  input.name = name;
+  input.value = value;
+  input.checked = value === getSettings()[name];
+  input.onchange = () => {
+    saveSettings({ [name]: value });
+    onChoose?.();
+  };
+  option.querySelector("span").textContent = label;
+  return option;
+}
+
+function languageChoice(language) {
+  const option = choice("language", language, LANGUAGE_NAMES[language], translatePage);
+  option.querySelector("label").lang = language;
   return option;
 }
 
 export function setUpSettings() {
-  byId("round-options").append(...ROUND_OPTIONS.map(roundOption));
+  byId("language-options").append(...LANGUAGES.map(languageChoice));
+  byId("round-options").append(...ROUND_OPTIONS.map((seconds) => choice("seconds", seconds, seconds)));
   byId("vibration-setting").hidden = !canVibrate();
   byId("no-vibration").hidden = canVibrate();
   const toggle = byId("vibration");

@@ -1,0 +1,24 @@
+import { expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { DECKS } from "../public/js/decks.js";
+import { MESSAGES } from "../public/js/messages.js";
+import { LANGUAGES } from "../public/js/settings.js";
+
+const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+const pageKeys = [...html.matchAll(/data-t="([^"]+)"/g)].map(([, key]) => key);
+
+test("every language translates the same texts", () => {
+  const [first, ...others] = LANGUAGES.map((language) => Object.keys(MESSAGES[language]).sort());
+  for (const keys of others) expect(keys).toEqual(first);
+});
+
+test.each(LANGUAGES)("%s has every text the page and the decks use", (language) => {
+  const used = [...pageKeys, ...DECKS.flatMap(({ id, rule }) => [`deck-${id}`, `rule-${rule}`])];
+  expect(used.filter((key) => !MESSAGES[language][key])).toEqual([]);
+});
+
+test("the page has no text of its own outside the translations", () => {
+  const body = html.slice(html.indexOf("<main>"), html.lastIndexOf("</dialog>"));
+  const text = body.replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolean);
+  expect(text).toEqual(["Taco"]);
+});

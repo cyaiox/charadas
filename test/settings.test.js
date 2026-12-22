@@ -3,9 +3,14 @@ import { vibrate } from "../public/js/haptics.js";
 import { getSettings, saveSettings } from "../public/js/settings.js";
 import { blockStorage, fakeStorage } from "./fake-storage.js";
 
-const DEFAULTS = { seconds: 60, vibration: true };
+const DEFAULTS = { language: "es", seconds: 60, vibration: true };
+
+function browserSpeaks(...languages) {
+  Object.defineProperty(navigator, "languages", { value: languages, configurable: true });
+}
 
 beforeEach(() => {
+  browserSpeaks("es-AR");
   fakeStorage();
   saveSettings(DEFAULTS);
 });
@@ -15,10 +20,10 @@ describe("settings", () => {
     saveSettings({ seconds: 90 });
     saveSettings({ vibration: false });
     fakeStorage(localStorage.dump());
-    expect(getSettings()).toEqual({ seconds: 90, vibration: false });
+    expect(getSettings()).toEqual({ language: "es", seconds: 90, vibration: false });
   });
 
-  test.each(["not json", "{}", '{"seconds":7}', '{"seconds":"60","vibration":"yes"}'])(
+  test.each(["not json", "{}", '{"seconds":7}', '{"seconds":"60","vibration":"yes","language":"fr"}'])(
     "falls back to the defaults when %p is stored",
     (value) => {
       fakeStorage({ "charadas-settings": value });
@@ -30,6 +35,24 @@ describe("settings", () => {
     blockStorage();
     saveSettings({ seconds: 30 });
     expect(getSettings().seconds).toBe(30);
+  });
+});
+
+describe("language", () => {
+  test.each([
+    [["en-US", "es"], "en"],
+    [["fr-FR", "en-GB"], "en"],
+    [["es-419"], "es"],
+    [["fr-FR"], "es"],
+  ])("a browser set to %p starts in %s", (languages, expected) => {
+    fakeStorage({ "charadas-settings": "{}" });
+    browserSpeaks(...languages);
+    expect(getSettings().language).toBe(expected);
+  });
+
+  test("a chosen language wins over the browser's", () => {
+    saveSettings({ language: "en" });
+    expect(getSettings().language).toBe("en");
   });
 });
 

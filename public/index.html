@@ -30,8 +30,8 @@
           <header class="lg:sticky lg:top-12">
             <div class="flex items-center gap-4 lg:flex-col-reverse lg:items-start lg:gap-6">
               <div class="flex-1">
-                <h1 id="home-title" class="text-[min(12vw,3rem)] leading-tight font-bold tracking-tight lg:text-7xl lg:leading-none">Charadas</h1>
-                <p class="mt-2 text-lg leading-snug text-pretty lg:text-xl lg:text-balance">Ponte el teléfono en la frente y adivina con las pistas de tus amigos.</p>
+                <h1 id="home-title" class="text-[min(12vw,3rem)] leading-tight font-bold tracking-tight lg:text-7xl lg:leading-none" data-t="title"></h1>
+                <p class="mt-2 text-lg leading-snug text-pretty lg:text-xl lg:text-balance" data-t="tagline"></p>
               </div>
               <div class="player w-[min(30vw,8rem)] shrink-0 lg:w-56 [--screen:var(--color-sun)]" aria-hidden="true">
                 <span class="player-phone">Taco</span>
@@ -41,10 +41,10 @@
           </header>
           <div class="mt-7 lg:mt-0">
             <div class="flex items-center justify-between gap-4">
-              <h2 class="text-2xl font-semibold">Elige un tema</h2>
+              <h2 class="text-2xl font-semibold" data-t="pickDeck"></h2>
               <button id="open-settings" class="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-paper px-4 text-lg font-medium hover:bg-paper hover:text-ink">
                 <svg class="size-5" aria-hidden="true"><use href="#icon-settings"/></svg>
-                Ajustes
+                <span data-t="settings"></span>
               </button>
             </div>
             <ul id="decks" class="mt-4 grid grid-cols-2 gap-x-3 gap-y-4 pb-6 sm:grid-cols-3 lg:gap-x-5 lg:gap-y-6"></ul>
@@ -57,9 +57,9 @@
           <div class="flex items-center justify-between">
             <button id="leave" class="-ml-2 inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-lg font-medium hover:bg-ink hover:text-paper">
               <svg class="size-5" aria-hidden="true"><use href="#icon-back"/></svg>
-              Volver
+              <span data-t="back"></span>
             </button>
-            <p class="text-lg font-medium"><span id="ready-seconds"></span> segundos</p>
+            <p class="text-lg font-medium"><span id="ready-seconds"></span> <span data-t="seconds"></span></p>
           </div>
 
           <div class="my-auto grid gap-6 short:items-center short:gap-8 short:group-data-[controls=tilt]/ready:grid-cols-2">
@@ -73,12 +73,12 @@
               </div>
               <div class="mt-6 short:mt-4" aria-live="polite">
                 <div class="hidden group-data-[controls=tilt]/ready:block">
-                  <h2 class="text-2xl leading-tight font-semibold text-balance">Ponte el teléfono de lado en la frente</h2>
-                  <p class="mt-1 text-lg leading-snug text-pretty">La ronda empieza sola, con una cuenta de tres.</p>
+                  <h2 class="text-2xl leading-tight font-semibold text-balance" data-t="tiltTitle"></h2>
+                  <p class="mt-1 text-lg leading-snug text-pretty" data-t="tiltHelp"></p>
                 </div>
                 <div class="hidden group-data-[controls=buttons]/ready:block">
-                  <h2 class="text-2xl leading-tight font-semibold text-balance">Aquí se juega con botones</h2>
-                  <p class="mt-1 text-lg leading-snug text-pretty">Este equipo no detecta la inclinación. Quien adivina no mira la pantalla, y otra persona toca Correcto o Paso.</p>
+                  <h2 class="text-2xl leading-tight font-semibold text-balance" data-t="buttonsTitle"></h2>
+                  <p class="mt-1 text-lg leading-snug text-pretty" data-t="buttonsHelp"></p>
                 </div>
               </div>
             </div>
@@ -89,32 +89,33 @@
                   <span class="player-phone"><svg class="size-[24cqw]"><use href="#icon-down"/></svg></span>
                   <img src="img/grinning.webp" width="256" height="256" alt="">
                 </div>
-                <p class="mt-3 text-xl font-semibold">Correcto</p>
-                <p class="leading-snug">Inclina hacia abajo</p>
+                <p class="mt-3 text-xl font-semibold" data-t="correct"></p>
+                <p class="leading-snug" data-t="tiltDown"></p>
               </li>
               <li class="rounded-3xl bg-ink px-2 pt-5 pb-4 text-paper">
                 <div class="player mx-auto w-24 short:w-20" data-tilt="up" aria-hidden="true">
                   <span class="player-phone"><svg class="size-[24cqw]"><use href="#icon-up"/></svg></span>
                   <img src="img/thinking.webp" width="256" height="256" alt="">
                 </div>
-                <p class="mt-3 text-xl font-semibold">Paso</p>
-                <p class="leading-snug">Inclina hacia arriba</p>
+                <p class="mt-3 text-xl font-semibold" data-t="pass"></p>
+                <p class="leading-snug" data-t="tiltUp"></p>
               </li>
             </ul>
           </div>
 
           <div id="ready-bar" class="pb-2">
-            <button id="use-buttons" class="btn w-full" value="buttons">Jugar con botones</button>
+            <button id="use-buttons" class="btn w-full" value="buttons" data-t="useButtons"></button>
           </div>
         </div>
       </section>
 
-      <section id="stage" class="screen group/stage fixed inset-0 flex flex-col overflow-hidden bg-(--deck) select-none" tabindex="-1" aria-label="Ronda" hidden>
+      <section id="stage" class="screen group/stage fixed inset-0 flex flex-col overflow-hidden bg-(--deck) select-none" tabindex="-1" aria-labelledby="stage-title" hidden>
+        <h1 id="stage-title" class="sr-only" data-t="round"></h1>
         <div class="h-3 shrink-0 bg-ink/15" aria-hidden="true"><div id="time-left" class="h-full origin-left bg-ink"></div></div>
         <div class="flex items-center justify-between gap-4 px-edge pt-3 group-data-[controls=tilt]/stage:justify-center">
           <button id="finish" class="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-lg font-medium group-data-[controls=tilt]/stage:absolute group-data-[controls=tilt]/stage:bottom-2 hover:bg-ink hover:text-paper">
             <svg class="size-5" aria-hidden="true"><use href="#icon-close"/></svg>
-            Terminar
+            <span data-t="finish"></span>
           </button>
           <p id="clock" role="timer" class="min-w-[2.2em] rounded-full px-4 text-center text-4xl leading-tight font-bold tabular-nums data-hurry:bg-ink data-hurry:text-paper"></p>
         </div>
@@ -122,11 +123,11 @@
         <div id="judge-bar" class="grid grid-cols-2 gap-3 px-edge pb-edge">
           <button class="btn min-h-20 px-3 text-[min(6vw,1.5rem)] text-paper [--face:var(--color-ink)] [--side:#000]" value="pass">
             <svg class="size-7 shrink-0" aria-hidden="true"><use href="#icon-skip"/></svg>
-            Paso
+            <span data-t="pass"></span>
           </button>
           <button class="btn min-h-20 px-3 text-[min(6vw,1.5rem)] [--face:var(--color-yes)]" value="correct">
             <svg class="size-7 shrink-0" aria-hidden="true"><use href="#icon-check"/></svg>
-            Correcto
+            <span data-t="correct"></span>
           </button>
         </div>
         <div id="verdict" role="status" class="group/verdict pointer-events-none absolute inset-0 grid place-content-center justify-items-center opacity-0 @container-size data-verdict:opacity-100 data-[verdict=correct]:bg-yes data-[verdict=pass]:bg-ink data-[verdict=pass]:text-paper data-[verdict=timeUp]:bg-sun">
@@ -148,48 +149,52 @@
               <p id="results-deck" class="text-lg font-medium"></p>
             </div>
           </div>
-          <p id="no-words" class="text-lg text-pretty">No se marcó ninguna palabra. Si el teléfono no sintió el movimiento, inclínalo más o juega con botones.</p>
+          <p id="no-words" class="text-lg text-pretty" data-t="noWords"></p>
           <section id="correct-section">
             <h2 class="flex items-center gap-2 text-xl font-semibold">
               <span class="grid size-8 place-items-center rounded-full bg-yes text-ink"><svg class="size-5" aria-hidden="true"><use href="#icon-check"/></svg></span>
-              Correcto
+              <span data-t="correct"></span>
             </h2>
             <ul id="correct-words" class="mt-3 flex flex-wrap gap-2 *:rounded-2xl *:bg-paper *:px-4 *:py-2 *:text-lg *:font-medium *:text-ink"></ul>
           </section>
           <section id="pass-section">
             <h2 class="flex items-center gap-2 text-xl font-semibold">
               <span class="grid size-8 place-items-center rounded-full bg-ink text-paper"><svg class="size-4" aria-hidden="true"><use href="#icon-skip"/></svg></span>
-              Paso
+              <span data-t="pass"></span>
             </h2>
             <ul id="pass-words" class="mt-3 flex flex-wrap gap-2 *:rounded-2xl *:bg-ink *:px-4 *:py-2 *:text-lg *:font-medium"></ul>
           </section>
           <div class="sticky bottom-0 mt-auto grid grid-cols-2 gap-3 bg-table pt-3 pb-[calc(var(--spacing-edge)+0.5rem)]">
-            <button id="change-deck" class="btn px-3">Cambiar tema</button>
-            <button id="again" class="btn px-3 [--face:var(--color-sun)]">Otra ronda</button>
+            <button id="change-deck" class="btn px-3" data-t="changeDeck"></button>
+            <button id="again" class="btn px-3 [--face:var(--color-sun)]" data-t="again"></button>
           </div>
         </div>
       </section>
     </main>
 
     <dialog id="settings" class="m-auto mb-0 w-full max-w-lg rounded-t-[2rem] bg-paper p-6 pb-[calc(var(--spacing-edge)+1rem)] text-ink backdrop:bg-ink/70 sm:mb-auto sm:rounded-[2rem]" aria-labelledby="settings-title" closedby="any" autofocus>
-      <h2 id="settings-title" class="text-3xl font-bold">Ajustes</h2>
+      <h2 id="settings-title" class="text-3xl font-bold" data-t="settings"></h2>
       <fieldset class="mt-6">
-        <legend class="text-xl font-semibold">Segundos por ronda</legend>
+        <legend class="text-xl font-semibold" data-t="language"></legend>
+        <div id="language-options" class="mt-3 grid grid-cols-2 gap-2"></div>
+      </fieldset>
+      <fieldset class="mt-7">
+        <legend class="text-xl font-semibold" data-t="secondsPerRound"></legend>
         <div id="round-options" class="mt-3 grid grid-cols-4 gap-2"></div>
       </fieldset>
       <label id="vibration-setting" class="mt-7 flex items-center justify-between gap-5">
         <span>
-          <span class="block text-xl font-semibold">Vibración</span>
-          <span class="block leading-snug text-pretty">Un toque al acertar, dos al pasar y uno largo cuando se acaba el tiempo.</span>
+          <span class="block text-xl font-semibold" data-t="vibration"></span>
+          <span class="block leading-snug text-pretty" data-t="vibrationHelp"></span>
         </span>
         <input id="vibration" type="checkbox" role="switch" class="relative h-9 w-16 shrink-0 cursor-pointer appearance-none rounded-full border-2 border-ink bg-paper transition-colors before:absolute before:top-1 before:left-1 before:size-6 before:rounded-full before:bg-ink before:transition-transform checked:bg-yes checked:before:translate-x-7 motion-reduce:transition-none motion-reduce:before:transition-none">
       </label>
       <div id="no-vibration" class="mt-7">
-        <h3 class="text-xl font-semibold">Vibración</h3>
-        <p class="leading-snug text-pretty">Este navegador no puede vibrar. En Android, Chrome sí puede. Los sonidos funcionan igual: sube el volumen y quita el modo silencio.</p>
+        <h3 class="text-xl font-semibold" data-t="vibration"></h3>
+        <p class="leading-snug text-pretty" data-t="noVibration"></p>
       </div>
       <form method="dialog" class="mt-8">
-        <button class="btn w-full [--face:var(--color-sun)]">Listo</button>
+        <button class="btn w-full [--face:var(--color-sun)]" data-t="done"></button>
       </form>
     </dialog>
 
@@ -202,9 +207,9 @@
       </li>
     </template>
 
-    <template id="round-option">
-      <label class="relative grid min-h-14 place-items-center rounded-2xl border-2 border-ink text-2xl font-semibold has-checked:bg-ink has-checked:text-paper has-focus-visible:outline-4 has-focus-visible:outline-offset-3 has-focus-visible:outline-ink">
-        <input type="radio" name="seconds" class="absolute inset-0 cursor-pointer appearance-none opacity-0">
+    <template id="choice">
+      <label class="relative grid min-h-14 place-items-center rounded-2xl border-2 border-ink text-xl font-semibold has-checked:bg-ink has-checked:text-paper has-focus-visible:outline-4 has-focus-visible:outline-offset-3 has-focus-visible:outline-ink">
+        <input type="radio" class="absolute inset-0 cursor-pointer appearance-none opacity-0">
         <span></span>
       </label>
     </template>
