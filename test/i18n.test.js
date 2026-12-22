@@ -17,8 +17,20 @@ test.each(LANGUAGES)("%s has every text the page and the decks use", (language) 
   expect(used.filter((key) => !MESSAGES[language][key])).toEqual([]);
 });
 
+test.each(LANGUAGES)("%s has every text the code asks for by name", (language) => {
+  const code = ["charades", "i18n", "room-screen", "round"]
+    .map((name) => readFileSync(new URL(`../public/js/${name}.js`, import.meta.url), "utf8"))
+    .join("\n");
+  const direct = [...code.matchAll(/\bt\("([\w-]+)"/g)].map(([, key]) => key);
+  const chosen = [...code.matchAll(/\bt\([^()]*\? "(\w+)" : "(\w+)"/g)].flatMap(([, yes, no]) => [yes, no]);
+  const errors = [...readFileSync(new URL("../server/room.go", import.meta.url), "utf8").matchAll(/errors\.New\("(\w+)"\)/g)];
+  const used = [...direct, ...chosen, ...errors.map(([, key]) => `error-${key}`)];
+  expect(used.length).toBeGreaterThan(30);
+  expect(used.filter((key) => !MESSAGES[language][key])).toEqual([]);
+});
+
 test("the page has no text of its own outside the translations", () => {
   const body = html.slice(html.indexOf("<main>"), html.lastIndexOf("</dialog>"));
   const text = body.replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolean);
-  expect(text).toEqual(["Taco"]);
+  expect(text).toEqual(["Taco", "Taco"]);
 });

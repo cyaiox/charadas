@@ -22,8 +22,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
       - run: bun install --frozen-lockfile
-      - run: bun test
+      - run: bun run test
       - run: bun run build
       - uses: actions/upload-pages-artifact@v5
         with:

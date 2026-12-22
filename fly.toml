@@ -8,6 +8,11 @@ primary_region = "gru"
   auto_start_machines = true
   min_machines_running = 0
 
+  [http_service.concurrency]
+    type = "requests"
+    soft_limit = 500
+    hard_limit = 1000
+
 [[vm]]
   size = "shared-cpu-1x"
   memory = "256mb"

@@ -1,32 +1,65 @@
 # Charadas
 
-Heads-up charades for the phone. Pick a deck, hold the phone sideways on your
-forehead, and guess the word from your friends' clues. Rounds last 60
-seconds; change that under Ajustes.
+Quick party games for the phone, in Spanish and English. Open the page, pick a
+game, and play:
 
-- Tilt down: correct.
-- Tilt up: pass.
-- No motion sensor, or motion access denied: use the on-screen buttons.
+- **Charadas**, one phone for everyone, 2 or more people. Hold the phone sideways
+  on your forehead and guess the word from your friends' clues. Tilt down for
+  correct and up to pass, or use the on-screen buttons.
+- **Impostor**, everyone on their own phone, 3 to 12 people. Everyone sees the
+  word except one person. Each player says one word as a clue, then all vote.
 
-Play it at <https://cyaiox.github.io/charadas/> or <https://charadas.fly.dev>.
+Play at <https://charadas.fly.dev>. <https://cyaiox.github.io/charadas/> has
+Charadas too, and sends you to Fly.io for games with rooms.
 
 ## Commands
 
 ```bash
 bun install      # install Tailwind
-bun run dev      # serve public/ locally and rebuild the styles on change
-bun run build    # build public/styles.css
-bun test         # run the tests
+bun run dev      # run the server on :8080 and rebuild the styles on change
+bun run build    # build public/styles.css and the offline worker
+bun run test     # run the JavaScript and Go tests
 bun run deploy   # deploy to Fly.io
 ```
 
-Every push to `main` runs the tests, builds the styles, and publishes `public/`
-to GitHub Pages.
+Every push to `main` runs the tests and publishes `public/` to GitHub Pages.
 Fly.io only updates when you run `bun run deploy`. Keep paths in `public/`
 relative, because Pages serves the site under `/charadas/`.
 
 Motion sensors only work over HTTPS or on `localhost`, so test tilting on a real
 phone against the deployed site.
+
+## Rooms
+
+The Go server in `server/` serves the site and keeps rooms in memory.
+
+- **One machine only.** Rooms live in that machine's memory, so a deploy closes
+  them, and a second machine would not see them. An empty room is forgotten after
+  30 minutes.
+- Phones follow a room with Server-Sent Events and act with plain POST requests.
+  The browser reconnects by itself after a screen lock.
+- Each phone only receives what its player may know: the impostor's phone never
+  gets the word before the result.
+- The host is the connected player who joined first, so the role passes on when
+  their phone drops off.
+- The host's phone offers ten words it has not seen, and the server picks one. The
+  server has no word lists.
+- Joining with the name of a disconnected player takes back that seat and score.
+
+| File                 | Purpose                                      |
+| -------------------- | -------------------------------------------- |
+| `server/room.go`     | Players, seats, and the host                 |
+| `server/impostor.go` | Rules and scores of Impostor                 |
+| `server/view.go`     | What each player's phone may know            |
+| `server/api.go`      | HTTP routes, live updates, and the QR code   |
+| `server/site.go`     | Static files, compressed when possible       |
+
+## Offline
+
+`scripts/build-offline.js` lists every public file in `public/sw.js`, so Charadas
+opens and plays without a connection after the first visit. Phones load the saved
+version first; a new version arrives in the background and appears the next time
+the page opens on the hub.
 
 ## Layout
 
@@ -35,6 +68,10 @@ The site is static HTML and ES modules in `public/`. Tailwind builds
 
 | File                         | Purpose                                             |
 | ---------------------------- | --------------------------------------------------- |
+| `public/js/main.js`          | The hub, and what Back does                         |
+| `public/js/charades.js`      | Screens of Charadas                                 |
+| `public/js/room-screen.js`   | Screens of a room and of Impostor                   |
+| `public/js/rooms-api.js`     | Talks to the server                                 |
 | `public/js/decks.js`         | Decks: color, picture, and rule                     |
 | `public/js/decks/`           | Words of every deck, one file per language          |
 | `public/js/messages.js`      | Texts of the interface in every language            |
@@ -70,8 +107,9 @@ The site is static HTML and ES modules in `public/`. Tailwind builds
   language. The tests check that the
   picture exists and that the color has at least 7:1 contrast with the text.
 - The face with a phone on its forehead is the `.player` style. It appears on
-  the home, instructions, and results screens.
-- Browser Back always returns to the deck list and stops the round.
+  the hub, home, instructions, and results screens.
+- Browser Back always goes one screen up: from a round to the decks, and from the
+  decks or a room to the hub.
 
 ## Motion
 

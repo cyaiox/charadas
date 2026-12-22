@@ -3,25 +3,38 @@ import { readStored, writeStored } from "./storage.js";
 const STORAGE_KEY = "charadas-dealt-words";
 const RETURNING_SHARE = 0.5;
 
-const pickRandom = (items) => items[Math.floor(Math.random() * items.length)];
-
 function readDealt() {
   const dealt = readStored(STORAGE_KEY);
   return Array.isArray(dealt) ? dealt : [];
 }
 
-/** Picks a random word not yet dealt from any deck; a finished deck gets its oldest words back. */
-export function dealWord(words) {
-  const dealt = new Set(readDealt());
-  let fresh = words.filter((word) => !dealt.has(word));
-  if (fresh.length === 0) {
-    const inDeck = new Set(words);
-    const oldestFirst = [...dealt].filter((word) => inDeck.has(word));
-    fresh = oldestFirst.slice(0, Math.ceil(words.length * RETURNING_SHARE));
-    for (const word of fresh) dealt.delete(word);
+function availableWords(words) {
+  const dealt = readDealt();
+  const seen = new Set(dealt);
+  const fresh = words.filter((word) => !seen.has(word));
+  if (fresh.length > 0) return fresh;
+  const inDeck = new Set(words);
+  return dealt.filter((word) => inDeck.has(word)).slice(0, Math.ceil(words.length * RETURNING_SHARE));
+}
+
+/** Picks random words not seen yet; in a finished deck, the ones seen longest ago. */
+export function pickWords(words, count) {
+  const available = availableWords(words);
+  const picked = [];
+  while (picked.length < count && available.length > 0) {
+    picked.push(...available.splice(Math.floor(Math.random() * available.length), 1));
   }
-  const word = pickRandom(fresh);
-  writeStored(STORAGE_KEY, [...dealt, word]);
+  return picked;
+}
+
+/** Marks a word as the latest one seen, in any deck. */
+export const rememberWord = (word) =>
+  writeStored(STORAGE_KEY, [...readDealt().filter((other) => other !== word), word]);
+
+/** Picks one word and remembers it. */
+export function dealWord(words) {
+  const [word] = pickWords(words, 1);
+  rememberWord(word);
   return word;
 }
 

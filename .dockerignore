@@ -1,6 +1,11 @@
 *
-!Caddyfile
 !package.json
 !bun.lock
+!go.mod
+!go.sum
+!scripts
+!server
 !styles
 !public
+public/sw.js
+public/styles.css

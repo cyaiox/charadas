@@ -1,6 +1,0 @@
-:8080 {
-	root * /srv
-	encode
-	header Cache-Control no-cache
-	file_server
-}

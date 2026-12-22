@@ -3,9 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "bun run build --watch & bunx serve public",
-    "build": "tailwindcss -i styles/app.css -o public/styles.css --minify",
-    "test": "bun test",
+    "dev": "tailwindcss -i styles/app.css -o public/styles.css --watch & go run ./server",
+    "build": "tailwindcss -i styles/app.css -o public/styles.css --minify && bun scripts/build-offline.js",
+    "test": "bun test && go test ./...",
     "deploy": "fly deploy --ha=false"
   },
   "devDependencies": {

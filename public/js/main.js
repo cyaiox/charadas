@@ -1,101 +1,48 @@
-import { unlockSound } from "./cues.js";
-import { DECKS, wordsIn } from "./decks.js";
-import { t, translatePage } from "./i18n.js";
-import { chooseControls, playRound } from "./round.js";
+import { leaveCharades, setUpCharades, showDecks } from "./charades.js";
+import { translatePage } from "./i18n.js";
+import { enterRoom, leaveRoom, setUpRooms } from "./room-screen.js";
+import { useOffline } from "./offline.js";
+import { byId, show } from "./screens.js";
 import { setUpSettings } from "./settings-screen.js";
-import { getSettings } from "./settings.js";
-import { requestTiltAccess } from "./tilt.js";
 
-const LEFT = "left";
+const SCREENS = {
+  hub: () => show("hub"),
+  charades: showDecks,
+  play: showDecks,
+  room: enterRoom,
+};
 
-const byId = (id) => document.getElementById(id);
-const screens = document.querySelectorAll(".screen");
-const themeColor = document.querySelector("meta[name=theme-color]");
-
-let round;
-let chosenCard;
-
-function show(id) {
-  for (const screen of screens) screen.hidden = screen.id !== id;
-  const { backgroundColor } = getComputedStyle(byId(id));
-  themeColor.content = backgroundColor;
-  document.documentElement.style.backgroundColor = backgroundColor;
-  window.scrollTo(0, 0);
-  byId(id).focus();
+function showCurrent() {
+  leaveCharades();
+  leaveRoom();
+  (SCREENS[history.state?.screen] ?? SCREENS.hub)();
 }
 
-function openReady(deck) {
-  document.documentElement.style.setProperty("--deck", deck.color);
-  byId("ready-image").src = `img/${deck.image}.webp`;
-  byId("ready-title").textContent = t(`deck-${deck.id}`);
-  byId("ready-rule").textContent = t(`rule-${deck.rule}`);
-  byId("ready-seconds").textContent = getSettings().seconds;
-  show("ready");
+function open(state) {
+  history.pushState(state, "");
+  showCurrent();
 }
 
-function fillWords(verdict, judged) {
-  const words = judged.filter((entry) => entry.verdict === verdict);
-  byId(`${verdict}-words`).replaceChildren(
-    ...words.map(({ word }) => Object.assign(document.createElement("li"), { textContent: word })),
-  );
-  byId(`${verdict}-section`).hidden = words.length === 0;
-  return words.length;
+function putHubBehindInvitation() {
+  const invitation = location.search;
+  if (history.state || !invitation.includes("room=")) return;
+  history.replaceState({ screen: "hub" }, "", location.pathname);
+  history.pushState({ screen: "room" }, "", invitation);
 }
 
-function openResults(deck, judged) {
-  const score = fillWords("correct", judged);
-  fillWords("pass", judged);
-  byId("score").textContent = `${score} ${t(score === 1 ? "scoreOne" : "scoreMany")}`;
-  byId("score-phone").textContent = score;
-  byId("results-deck").textContent = t(`deck-${deck.id}`);
-  byId("no-words").hidden = judged.length > 0;
-  byId("again").onclick = () => play(deck);
-  show("results");
+window.addEventListener("popstate", showCurrent);
+byId("open-charades").onclick = () => open({ screen: "charades" });
+byId("open-impostor").onclick = () => open({ screen: "room", mode: "create" });
+byId("open-code").onclick = () => open({ screen: "room", mode: "enter" });
+for (const button of document.querySelectorAll("[data-back]")) button.onclick = () => history.back();
+for (const button of document.querySelectorAll("[data-settings]")) {
+  button.onclick = () => byId("settings").showModal();
 }
 
-async function play(deck) {
-  unlockSound();
-  openReady(deck);
-  const current = new AbortController();
-  const { signal } = current;
-  round = current;
-  await requestTiltAccess();
-  const screenLock = await navigator.wakeLock?.request("screen").catch(() => null);
-  const controls = await chooseControls(signal);
-  if (controls) {
-    show("stage");
-    const { language, seconds } = getSettings();
-    const judged = await playRound(wordsIn(deck, language), controls, seconds, signal);
-    if (signal.reason !== LEFT) openResults(deck, judged);
-  }
-  current.abort();
-  screenLock?.release();
-}
-
-function deckCard(deck) {
-  const card = byId("deck-card").content.cloneNode(true);
-  const button = card.querySelector("button");
-  button.style.setProperty("--deck", deck.color);
-  button.querySelector("img").src = `img/${deck.image}.webp`;
-  button.querySelector("span").dataset.t = `deck-${deck.id}`;
-  button.onclick = () => {
-    chosenCard = button;
-    history.pushState(null, "");
-    play(deck);
-  };
-  return card;
-}
-
-window.addEventListener("popstate", () => {
-  round?.abort(LEFT);
-  show("home");
-  chosenCard?.focus();
-});
-
-byId("decks").append(...DECKS.map(deckCard));
-byId("leave").onclick = () => history.back();
-byId("change-deck").onclick = () => history.back();
-byId("finish").onclick = () => round.abort();
-byId("open-settings").onclick = () => byId("settings").showModal();
+setUpCharades();
+setUpRooms();
 setUpSettings();
 translatePage();
+putHubBehindInvitation();
+showCurrent();
+useOffline(() => !byId("hub").hidden);

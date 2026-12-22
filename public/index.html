@@ -7,6 +7,8 @@
     <meta name="description" content="Ponte el teléfono en la frente y adivina la palabra con las pistas de tus amigos.">
     <meta name="theme-color" content="#2141d8">
     <link rel="icon" href="favicon.svg">
+    <link rel="apple-touch-icon" href="img/icon-180.png">
+    <link rel="manifest" href="app.webmanifest">
     <link rel="preload" href="fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="styles.css">
     <script type="module" src="js/main.js"></script>
@@ -21,16 +23,63 @@
         <symbol id="icon-skip" viewBox="0 0 24 24"><path d="M5 5l9 7-9 7zM19 5v14"/></symbol>
         <symbol id="icon-close" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
         <symbol id="icon-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7m7 7H5"/></symbol>
+        <symbol id="icon-open" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+        <symbol id="icon-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></symbol>
+        <symbol id="icon-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></symbol>
       </defs>
     </svg>
 
     <main>
-      <section id="home" class="screen min-h-svh bg-table text-paper [--focus:var(--color-paper)]" tabindex="-1" aria-labelledby="home-title">
+      <section id="hub" class="screen min-h-svh bg-table text-paper [--focus:var(--color-paper)]" tabindex="-1" aria-labelledby="hub-title" hidden>
+        <div class="mx-auto flex min-h-svh max-w-4xl flex-col p-edge md:justify-center md:gap-10">
+          <div class="flex items-start justify-between gap-4 pt-1">
+            <h1 id="hub-title" class="text-[min(11vw,3.5rem)] leading-[1.05] font-bold tracking-tight text-balance" data-t="hubTitle"></h1>
+            <button data-settings class="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-paper px-4 text-lg font-medium hover:bg-paper hover:text-ink">
+                <svg class="size-5" aria-hidden="true"><use href="#icon-settings"/></svg>
+                <span data-t="settings"></span>
+              </button>
+          </div>
+          <div class="mt-5 grid gap-5 md:mt-0 md:grid-cols-2 md:gap-7">
+            <section class="flex flex-col">
+              <h2 class="text-xl font-semibold" data-t="onePhone"></h2>
+              <button id="open-charades" class="press mt-2 flex flex-1 items-center gap-4 rounded-3xl p-4 md:p-5 text-left text-ink hover:brightness-105 [--face:var(--color-sun)]">
+                <span class="player w-24 shrink-0 md:w-28" aria-hidden="true">
+                  <span class="player-phone">Taco</span>
+                  <img src="img/thinking.webp" width="256" height="256" alt="">
+                </span>
+                <span>
+                  <span class="block text-3xl font-bold" data-t="charades"></span>
+                  <span class="mt-1 block text-lg leading-snug text-pretty" data-t="charadesPitch"></span>
+                  <span class="mt-2 block font-semibold" data-t="charadesPlayers"></span>
+                </span>
+              </button>
+            </section>
+            <section class="flex flex-col">
+              <h2 class="text-xl font-semibold" data-t="ownPhone"></h2>
+              <button id="open-impostor" class="press mt-2 flex flex-1 items-center gap-4 rounded-3xl p-4 md:p-5 text-left text-ink hover:brightness-105 [--face:var(--color-lilac)]">
+                <img class="w-24 shrink-0 md:w-28" src="img/disguised.webp" width="256" height="256" alt="">
+                <span>
+                  <span class="block text-3xl font-bold" data-t="impostor"></span>
+                  <span class="mt-1 block text-lg leading-snug text-pretty" data-t="impostorPitch"></span>
+                  <span class="mt-2 block font-semibold" data-t="impostorPlayers"></span>
+                </span>
+              </button>
+            </section>
+          </div>
+          <button id="open-code" class="btn mt-6 mb-2 md:mt-0 md:self-center" data-t="enterWithCode"></button>
+        </div>
+      </section>
+
+      <section id="charades" class="screen min-h-svh bg-table text-paper [--focus:var(--color-paper)]" tabindex="-1" aria-labelledby="charades-title">
         <div class="mx-auto max-w-6xl p-edge lg:grid lg:grid-cols-[20rem_1fr] lg:items-start lg:gap-12 lg:py-12">
           <header class="lg:sticky lg:top-12">
+            <button data-back class="-ml-2 inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-lg font-medium hover:bg-paper hover:text-ink">
+              <svg class="size-5" aria-hidden="true"><use href="#icon-back"/></svg>
+              <span data-t="back"></span>
+            </button>
             <div class="flex items-center gap-4 lg:flex-col-reverse lg:items-start lg:gap-6">
               <div class="flex-1">
-                <h1 id="home-title" class="text-[min(12vw,3rem)] leading-tight font-bold tracking-tight lg:text-7xl lg:leading-none" data-t="title"></h1>
+                <h1 id="charades-title" class="text-[min(12vw,3rem)] leading-tight font-bold tracking-tight lg:text-7xl lg:leading-none" data-t="charades"></h1>
                 <p class="mt-2 text-lg leading-snug text-pretty lg:text-xl lg:text-balance" data-t="tagline"></p>
               </div>
               <div class="player w-[min(30vw,8rem)] shrink-0 lg:w-56 [--screen:var(--color-sun)]" aria-hidden="true">
@@ -42,7 +91,7 @@
           <div class="mt-7 lg:mt-0">
             <div class="flex items-center justify-between gap-4">
               <h2 class="text-2xl font-semibold" data-t="pickDeck"></h2>
-              <button id="open-settings" class="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-paper px-4 text-lg font-medium hover:bg-paper hover:text-ink">
+              <button data-settings class="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-paper px-4 text-lg font-medium hover:bg-paper hover:text-ink">
                 <svg class="size-5" aria-hidden="true"><use href="#icon-settings"/></svg>
                 <span data-t="settings"></span>
               </button>
@@ -52,10 +101,104 @@
         </div>
       </section>
 
+      <section id="join" class="screen group/join min-h-svh bg-lilac" tabindex="-1" aria-labelledby="join-title" hidden>
+        <div class="mx-auto flex min-h-svh max-w-md flex-col gap-5 p-edge">
+          <div>
+            <button data-back class="-ml-2 inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-lg font-medium hover:bg-ink hover:text-paper">
+              <svg class="size-5" aria-hidden="true"><use href="#icon-back"/></svg>
+              <span data-t="back"></span>
+            </button>
+          </div>
+          <div class="my-auto">
+            <div class="flex items-center gap-4">
+              <img class="size-24 shrink-0" src="img/disguised.webp" width="256" height="256" alt="">
+              <div>
+                <h1 id="join-title" class="text-4xl leading-tight font-bold" data-t="impostor"></h1>
+                <p class="text-lg leading-snug text-pretty" data-t="impostorPitch"></p>
+              </div>
+            </div>
+            <form id="join-form" class="mt-7 flex flex-col gap-5">
+              <label class="hidden text-lg font-semibold group-data-[mode=enter]/join:block">
+                <span data-t="codeLabel"></span>
+                <input id="join-code" name="code" class="mt-1 block min-h-14 w-full rounded-2xl border-2 border-ink bg-paper px-4 text-2xl font-bold tracking-[0.2em] uppercase" required minlength="4" maxlength="4" pattern="[A-Za-z]{4}" autocomplete="off" autocapitalize="characters" spellcheck="false">
+              </label>
+              <label class="text-lg font-semibold">
+                <span data-t="nameLabel"></span>
+                <input id="join-name" name="name" class="mt-1 block min-h-14 w-full rounded-2xl border-2 border-ink bg-paper px-4 text-2xl font-medium" required maxlength="16" autocomplete="nickname" spellcheck="false">
+              </label>
+              <p id="join-error" role="alert" class="text-lg leading-snug font-semibold text-pretty empty:hidden"></p>
+              <button id="join-submit" class="btn w-full [--face:var(--color-sun)]"></button>
+              <button id="rejoin" type="button" class="btn w-full" hidden></button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <section id="room" class="screen group/room min-h-svh bg-lilac" tabindex="-1" aria-labelledby="room-title" hidden>
+        <div class="mx-auto flex min-h-svh max-w-md flex-col gap-5 px-edge pt-edge">
+          <div class="flex items-center justify-between">
+            <button data-back class="-ml-2 inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-lg font-medium hover:bg-ink hover:text-paper">
+              <svg class="size-5" aria-hidden="true"><use href="#icon-back"/></svg>
+              <span data-t="leaveRoom"></span>
+            </button>
+            <button id="room-share" class="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink px-4 text-lg font-medium group-not-data-[phase=lobby]/room:hidden hover:bg-ink hover:text-paper">
+              <svg class="size-5" aria-hidden="true"><use href="#icon-share"/></svg>
+              <span data-t="share"></span>
+            </button>
+          </div>
+
+          <img class="hidden size-20 self-center group-data-[phase=result]/room:block" src="img/disguised.webp" width="256" height="256" alt="">
+          <h1 id="room-title" class="text-4xl leading-tight font-bold text-balance group-data-[phase=lobby]/room:text-center group-data-[phase=result]/room:text-center"></h1>
+
+          <div class="hidden flex-col items-center gap-3 text-center group-data-[phase=lobby]/room:flex">
+            <img id="room-qr" class="size-40 rounded-3xl bg-paper p-1" width="160" height="160" alt="">
+            <p class="text-lg leading-snug text-pretty" data-t="howToJoin"></p>
+          </div>
+
+          <div class="hidden flex-col gap-5 group-data-[phase=clues]/room:flex">
+            <button id="secret" class="press group/secret grid min-h-56 w-full place-content-center justify-items-center gap-2 rounded-3xl p-5 text-center text-ink">
+              <svg class="hidden size-12 group-data-[covered=true]/secret:block" aria-hidden="true"><use href="#icon-eye"/></svg>
+              <span id="secret-title" class="text-xl font-semibold empty:hidden group-data-[covered=false]/secret:text-2xl"></span>
+              <span id="secret-word" class="text-[min(13vw,3.5rem)] leading-none font-bold text-balance empty:hidden"></span>
+              <span id="secret-help" class="text-lg leading-snug text-pretty"></span>
+            </button>
+            <p id="late" class="rounded-3xl bg-paper p-5 text-xl font-semibold" data-t="nextRound"></p>
+            <p id="starter" class="text-xl leading-snug font-medium text-pretty"></p>
+          </div>
+
+          <div id="vote-options" role="radiogroup" aria-labelledby="room-title" class="hidden gap-3 group-data-[phase=vote]/room:grid"></div>
+
+          <div class="hidden text-center group-data-[phase=result]/room:block">
+            <p id="result-impostor" class="text-2xl font-semibold"></p>
+            <p class="mt-3 text-lg" data-t="wordWas"></p>
+            <p id="result-word" class="text-4xl leading-tight font-bold text-balance"></p>
+          </div>
+
+          <ul id="room-players" class="hidden flex-wrap gap-2 group-data-[phase=lobby]/room:flex group-data-[phase=lobby]/room:justify-center group-data-[phase=result]/room:grid"></ul>
+
+          <div class="sticky bottom-0 mt-auto flex flex-col gap-3 bg-lilac pt-3 pb-[calc(var(--spacing-edge)+0.5rem)]">
+            <p id="room-error" role="alert" class="text-lg leading-snug font-semibold empty:hidden"></p>
+            <p id="room-status" role="status" class="empty:hidden text-center text-lg leading-snug font-medium text-pretty"></p>
+            <div class="hidden flex-col gap-3 group-data-[host=true]/room:flex">
+              <label class="hidden items-center gap-3 text-lg font-semibold group-data-[phase=lobby]/room:flex group-data-[phase=result]/room:flex">
+                <span data-t="deckLabel"></span>
+                <span class="relative flex-1">
+                  <select id="room-deck" class="min-h-12 w-full appearance-none rounded-2xl border-2 border-ink bg-paper pr-11 pl-4 text-lg font-medium text-ink">
+                    <option value="" data-t="surprise"></option>
+                  </select>
+                  <svg class="pointer-events-none absolute top-1/2 right-3 size-5 -translate-y-1/2" aria-hidden="true"><use href="#icon-open"/></svg>
+                </span>
+              </label>
+              <button id="room-action" class="btn w-full [--face:var(--color-sun)] disabled:cursor-not-allowed disabled:opacity-60"></button>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section id="ready" class="screen group/ready min-h-svh bg-(--deck)" tabindex="-1" aria-labelledby="ready-title" hidden>
         <div class="mx-auto flex min-h-svh max-w-xl flex-col gap-4 p-edge short:max-w-4xl short:gap-2">
           <div class="flex items-center justify-between">
-            <button id="leave" class="-ml-2 inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-lg font-medium hover:bg-ink hover:text-paper">
+            <button data-back class="-ml-2 inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-lg font-medium hover:bg-ink hover:text-paper">
               <svg class="size-5" aria-hidden="true"><use href="#icon-back"/></svg>
               <span data-t="back"></span>
             </button>
@@ -165,7 +308,7 @@
             <ul id="pass-words" class="mt-3 flex flex-wrap gap-2 *:rounded-2xl *:bg-ink *:px-4 *:py-2 *:text-lg *:font-medium"></ul>
           </section>
           <div class="sticky bottom-0 mt-auto grid grid-cols-2 gap-3 bg-table pt-3 pb-[calc(var(--spacing-edge)+0.5rem)]">
-            <button id="change-deck" class="btn px-3" data-t="changeDeck"></button>
+            <button data-back class="btn px-3" data-t="changeDeck"></button>
             <button id="again" class="btn px-3 [--face:var(--color-sun)]" data-t="again"></button>
           </div>
         </div>
@@ -205,6 +348,22 @@
           <span class="relative text-xl leading-none font-semibold"></span>
         </button>
       </li>
+    </template>
+
+    <template id="player-row">
+      <li class="flex min-h-12 items-center gap-3 rounded-2xl bg-paper px-4 py-2 text-lg leading-tight">
+        <span class="font-semibold"></span>
+        <span class="text-base empty:hidden"></span>
+        <span class="ml-auto font-semibold tabular-nums empty:hidden"></span>
+      </li>
+    </template>
+
+    <template id="vote-option">
+      <label class="press relative flex min-h-16 items-center justify-between rounded-3xl px-5 text-2xl font-semibold text-ink has-checked:text-paper has-checked:[--face:var(--color-ink)] has-checked:[--side:#000] has-focus-visible:outline-4 has-focus-visible:outline-offset-3 has-focus-visible:outline-ink">
+        <input type="radio" name="vote" class="peer absolute inset-0 cursor-pointer appearance-none opacity-0">
+        <span></span>
+        <svg class="hidden size-7 peer-checked:block" aria-hidden="true"><use href="#icon-check"/></svg>
+      </label>
     </template>
 
     <template id="choice">

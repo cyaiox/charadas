@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { DECKS, wordsIn } from "../public/js/decks.js";
 import { LANGUAGES } from "../public/js/settings.js";
-import { dealWord, forgetDealtWords } from "../public/js/words.js";
+import { dealWord, forgetDealtWords, pickWords, rememberWord } from "../public/js/words.js";
 import { blockStorage, fakeStorage } from "./fake-storage.js";
 
 const numbered = (prefix, count) => Array.from({ length: count }, (_, index) => `${prefix}${index}`);
@@ -35,17 +35,25 @@ describe("dealing words", () => {
     expect(deal(words, 4).filter((word) => before.includes(word))).toEqual([]);
   });
 
-  test("a finished deck brings back its oldest words first", () => {
-    const words = numbered("a", 10);
-    const firstPass = deal(words, 10);
-    const secondPass = deal(words, 5);
-    expect(secondPass.sort()).toEqual(firstPass.slice(0, 5).sort());
+  test("in a finished deck, a word returns only after half the deck", () => {
+    const shown = deal(numbered("a", 10), 60);
+    const gaps = shown.map((word, index) => index - shown.lastIndexOf(word, index - 1)).slice(10);
+    expect(Math.min(...gaps)).toBeGreaterThan(4);
   });
 
   test("finishing one deck does not bring back words from another", () => {
     const other = deal(numbered("b", 4), 2);
     deal(numbered("a", 4), 6);
     expect(deal(numbered("b", 4), 2).filter((word) => other.includes(word))).toEqual([]);
+  });
+
+  test("offers different words for a room, without using them up", () => {
+    const words = numbered("a", 10);
+    rememberWord("a0");
+    const offered = pickWords(words, 5);
+    expect(new Set(offered).size).toBe(5);
+    expect(offered).not.toContain("a0");
+    expect(new Set(deal(words, 9)).size).toBe(9);
   });
 
   test("still avoids repeats when the browser blocks storage", () => {
