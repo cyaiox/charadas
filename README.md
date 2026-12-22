@@ -6,6 +6,10 @@ game, and play:
 - **Charadas**, one phone for everyone, 2 or more people. Hold the phone sideways
   on your forehead and guess the word from your friends' clues. Tilt down for
   correct and up to pass, or use the on-screen buttons.
+- **Cultura chupística** (Categories in English), one phone in the middle, 2 or more
+  people. The game gives a topic. Players take turns naming something from it and
+  tap Siguiente. Anyone who is slow, repeats, or gets it wrong is out. Turns start
+  at 8 seconds and shrink to 3.
 - **Impostor**, everyone on their own phone, 3 to 12 people. Everyone sees the
   word except one person. Each player says one word as a clue, then all vote.
 
@@ -70,6 +74,8 @@ The site is static HTML and ES modules in `public/`. Tailwind builds
 | ---------------------------- | --------------------------------------------------- |
 | `public/js/main.js`          | The hub, and what Back does                         |
 | `public/js/charades.js`      | Screens of Charadas                                 |
+| `public/js/culture.js`       | Screens and turns of Cultura chupística             |
+| `public/js/topics.js`        | Its topics in every language, and the turn length   |
 | `public/js/room-screen.js`   | Screens of a room and of Impostor                   |
 | `public/js/rooms-api.js`     | Talks to the server                                 |
 | `public/js/decks.js`         | Decks: color, picture, and rule                     |

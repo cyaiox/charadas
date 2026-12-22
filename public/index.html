@@ -42,17 +42,23 @@
           <div class="mt-5 grid gap-5 md:mt-0 md:grid-cols-2 md:gap-7">
             <section class="flex flex-col">
               <h2 class="text-xl font-semibold" data-t="onePhone"></h2>
-              <button id="open-charades" class="press mt-2 flex flex-1 items-center gap-4 rounded-3xl p-4 md:p-5 text-left text-ink hover:brightness-105 [--face:var(--color-sun)]">
-                <span class="player w-24 shrink-0 md:w-28" aria-hidden="true">
-                  <span class="player-phone">Taco</span>
-                  <img src="img/thinking.webp" width="256" height="256" alt="">
-                </span>
-                <span>
-                  <span class="block text-3xl font-bold" data-t="charades"></span>
-                  <span class="mt-1 block text-lg leading-snug text-pretty" data-t="charadesPitch"></span>
-                  <span class="mt-2 block font-semibold" data-t="charadesPlayers"></span>
-                </span>
-              </button>
+              <div class="mt-2 grid flex-1 grid-cols-2 gap-3">
+                <button id="open-charades" class="press flex flex-col rounded-3xl p-4 text-left text-ink hover:brightness-105 [--face:var(--color-sun)]">
+                  <span class="player block w-20" aria-hidden="true">
+                    <span class="player-phone">Taco</span>
+                    <img src="img/thinking.webp" width="256" height="256" alt="">
+                  </span>
+                  <span class="mt-3 block text-[min(6vw,1.5rem)] leading-none font-bold" data-t="charades"></span>
+                  <span class="mt-1.5 block leading-tight text-pretty" data-t="charadesPitch"></span>
+                  <span class="mt-auto block pt-2 text-base font-semibold" data-t="charadesPlayers"></span>
+                </button>
+                <button id="open-culture" class="press flex flex-col rounded-3xl p-4 text-left text-ink hover:brightness-105 [--face:var(--color-aqua)]">
+                  <img class="mt-3 size-20" src="img/mugs.webp" width="256" height="256" alt="">
+                  <span class="mt-3 block text-[min(6vw,1.5rem)] leading-none font-bold" data-t="culture"></span>
+                  <span class="mt-1.5 block leading-tight text-pretty" data-t="culturePitch"></span>
+                  <span class="mt-auto block pt-2 text-base font-semibold" data-t="culturePlayers"></span>
+                </button>
+              </div>
             </section>
             <section class="flex flex-col">
               <h2 class="text-xl font-semibold" data-t="ownPhone"></h2>
@@ -97,6 +103,39 @@
               </button>
             </div>
             <ul id="decks" class="mt-4 grid grid-cols-2 gap-x-3 gap-y-4 pb-6 sm:grid-cols-3 lg:gap-x-5 lg:gap-y-6"></ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="culture" class="screen group/culture min-h-svh bg-aqua data-[phase=over]:bg-sun" tabindex="-1" aria-labelledby="culture-title" hidden>
+        <div class="hidden h-5 bg-ink/15 group-data-[phase=turns]/culture:block" aria-hidden="true"><div id="culture-time" class="h-full origin-left bg-ink"></div></div>
+        <div class="mx-auto flex min-h-svh max-w-xl flex-col gap-5 p-edge group-data-[phase=turns]/culture:min-h-[calc(100svh-1.25rem)] short:max-w-4xl short:gap-3">
+          <div>
+            <button data-back class="-ml-2 inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-lg font-medium hover:bg-ink hover:text-paper">
+              <svg class="size-5" aria-hidden="true"><use href="#icon-back"/></svg>
+              <span data-t="back"></span>
+            </button>
+          </div>
+          <p id="culture-facing" class="hidden rotate-180 text-center text-[min(9vw,3rem)] leading-[1.05] font-bold text-balance group-data-[phase=turns]/culture:block short:group-data-[phase=turns]/culture:hidden" aria-hidden="true"></p>
+          <div class="my-auto text-center group-data-[phase=turns]/culture:order-last group-data-[phase=turns]/culture:my-0">
+            <img class="mx-auto size-28 group-data-[phase=turns]/culture:hidden short:size-16" src="img/mugs.webp" width="256" height="256" alt="">
+            <h1 id="culture-title" class="mt-4 text-[min(13vw,4rem)] leading-[1.05] font-bold text-balance group-data-[phase=turns]/culture:mt-0 group-data-[phase=turns]/culture:text-[min(9vw,3rem)] short:text-4xl"></h1>
+            <p class="mt-4 hidden text-lg leading-snug text-pretty group-data-[phase=topic]/culture:block" data-t="cultureHelp"></p>
+            <div class="hidden group-data-[phase=over]/culture:block">
+              <p class="mt-3 text-2xl leading-tight font-medium text-pretty" data-t="penalty"></p>
+              <p id="culture-score" class="mt-3 text-lg"></p>
+            </div>
+          </div>
+          <div class="hidden flex-col gap-4 pb-2 group-data-[phase=topic]/culture:flex">
+            <button id="culture-start" class="btn w-full [--face:var(--color-sun)]" data-t="start"></button>
+            <button data-topic class="btn w-full" data-t="anotherTopic"></button>
+          </div>
+          <div class="hidden flex-1 flex-col gap-4 pb-2 group-data-[phase=turns]/culture:flex">
+            <button id="culture-next" class="press flex-1 rounded-3xl p-5 text-5xl font-bold text-ink select-none" data-t="next"></button>
+            <button id="culture-wrong" class="btn w-full text-paper [--face:var(--color-ink)] [--side:#000]" data-t="wrong"></button>
+          </div>
+          <div class="hidden pb-2 group-data-[phase=over]/culture:block">
+            <button data-topic class="btn w-full" data-t="anotherTopic"></button>
           </div>
         </div>
       </section>
