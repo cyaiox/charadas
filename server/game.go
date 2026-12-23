@@ -13,12 +13,15 @@ const (
 
 // Action is something a player taps on their phone.
 type Action struct {
-	Token  string
-	Type   string
-	Game   string
-	Deck   string
-	Words  []string
-	Target int
+	Token    string
+	Type     string
+	Game     string
+	Deck     string
+	Words    []string
+	Trivia   []Question
+	Personal []string
+	Target   int
+	Number   int
 }
 
 // Game is one round of a game, from dealing to its result.
@@ -38,9 +41,10 @@ type Clocked interface {
 }
 
 var games = map[string]func(playing []int, action Action) (Game, error){
-	"impostor": dealImpostor,
-	"naval":    dealNaval,
-	"wolf":     dealWolf,
+	"impostor":  dealImpostor,
+	"naval":     dealNaval,
+	"overshoot": dealOvershoot,
+	"wolf":      dealWolf,
 }
 
 // Choices maps each player to the player they chose.
@@ -135,7 +139,11 @@ func (r *Room) act(player *Player, action Action) error {
 	if r.game == nil {
 		return errBadRequest
 	}
-	return r.game.act(player, action, isHost)
+	err := r.game.act(player, action, isHost)
+	if err == nil && r.phase() == phaseResult {
+		r.finish()
+	}
+	return err
 }
 
 // start deals a new round to every connected player.

@@ -27,6 +27,13 @@ export function pickWords(words, count) {
   return picked;
 }
 
+/** Picks exactly that many words: new ones first, then the ones seen longest ago. */
+export function pickEnoughWords(words, count) {
+  const picked = pickWords(words, count);
+  const others = words.filter((word) => !picked.includes(word));
+  return [...picked, ...pickWords(others, count - picked.length)];
+}
+
 /** Marks a word as the latest one seen, in any deck. */
 export const rememberWord = (word) =>
   writeStored(STORAGE_KEY, [...readDealt().filter((other) => other !== word), word]);

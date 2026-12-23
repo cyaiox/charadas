@@ -21,6 +21,7 @@
   --color-lilac: #cdb8ff;
   --color-aqua: #7fe3de;
   --color-rose: #ff9ec4;
+  --color-sky: #a9d6ff;
 
   --spacing-edge: max(
     1rem,
@@ -92,6 +93,19 @@
   @media (prefers-reduced-motion: reduce) {
     transition: none;
   }
+}
+
+@utility text-question {
+  font-size: clamp(1.5rem, 4.2svh, 1.875rem);
+  line-height: 1.2;
+
+  @variant short {
+    font-size: 1.25rem;
+  }
+}
+
+@utility suspense {
+  animation: reveal 250ms ease-out var(--suspense) backwards;
 }
 
 @layer components {
@@ -234,6 +248,121 @@
     background: var(--color-rose);
   }
 
+  .bidding {
+    display: grid;
+    grid-template:
+      "balloon quick"
+      "number number"
+      "off off"
+      "list list"
+      / 1fr 1fr;
+    gap: 0.75rem;
+    align-items: center;
+
+    &:has(#quick-raises[hidden]) {
+      grid-template-areas:
+        "balloon balloon"
+        "number number"
+        "off off"
+        "list list";
+    }
+
+    #room[data-phase="reveal"] & {
+      grid-template: "balloon quick" / 1fr 1fr;
+    }
+
+    @variant short {
+      --balloon-height: 38svh;
+      grid-template:
+        "balloon quick number"
+        "balloon quick off"
+        "list list list"
+        / 1fr 1fr 2fr;
+      column-gap: 1.25rem;
+
+      &:has(#quick-raises[hidden]) {
+        grid-template-areas:
+          "balloon number number"
+          "balloon off off"
+          "list list list";
+      }
+
+      &:has(#number-row[hidden]) {
+        grid-template-areas:
+          "balloon balloon balloon"
+          "list list list";
+      }
+
+      #room[data-phase="secrets"] & {
+        grid-template-areas:
+          "number number number"
+          "off off off";
+      }
+
+      #room[data-phase="reveal"] & {
+        --balloon-height: 32svh;
+        grid-template: "balloon quick" / 1fr 1fr;
+      }
+    }
+  }
+
+  #answer {
+    font-size: min(3.75rem, 150cqw / var(--digits));
+  }
+
+  #answer-card {
+    container-type: inline-size;
+  }
+
+  .balloon {
+    container-type: inline-size;
+    isolation: isolate;
+    position: relative;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    width: min(7.5rem + var(--air) * 0.5rem, var(--balloon-height, 24svh));
+    aspect-ratio: 1 / 1.08;
+    margin-bottom: 1rem;
+    border-radius: 50% 50% 50% 50% / 45% 45% 55% 55%;
+    background:
+      radial-gradient(ellipse 14% 10% at 30% 20%, rgb(255 255 255 / 0.85) 60%, transparent), var(--color-rose);
+    line-height: 1.1;
+    text-align: center;
+    transition: width 200ms cubic-bezier(0.3, 1.8, 0.6, 1);
+  }
+
+  .balloon::after {
+    content: "";
+    position: absolute;
+    top: 98.5%;
+    left: 50%;
+    width: 1.1rem;
+    height: 0.8rem;
+    background: oklch(from var(--color-rose) calc(l * 0.8) c h);
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+    translate: -50%;
+  }
+
+  #balloon-number {
+    font-size: min(34cqw, 128cqw / var(--digits));
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #balloon-name {
+    max-width: 82cqw;
+  }
+
+  .balloon img {
+    position: absolute;
+    top: -8%;
+    left: 8%;
+    width: 84%;
+    height: auto;
+    opacity: 0;
+  }
+
   .player[data-tilt="down"] .player-phone {
     top: 16cqw;
     transform: rotateX(-42deg);
@@ -253,9 +382,76 @@
   }
 }
 
+@keyframes reveal {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+
+@keyframes wobble {
+  50% {
+    rotate: 3deg;
+    scale: 1.06;
+  }
+}
+
+@keyframes vanish {
+  to {
+    align-content: end;
+    background: transparent;
+  }
+}
+
+@keyframes bang {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+:root {
+  --suspense: 1.4s;
+}
+
+#room[data-phase="reveal"] .balloon {
+  animation: wobble 280ms ease-in-out 5;
+}
+
+#room[data-phase="reveal"] .balloon[data-burst] {
+  animation:
+    wobble 280ms ease-in-out 5,
+    vanish 1ms var(--suspense) forwards;
+
+  &::after {
+    animation: vanish 1ms var(--suspense) forwards;
+  }
+
+  & img {
+    animation: bang 220ms cubic-bezier(0.3, 1.8, 0.6, 1) var(--suspense) forwards;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  :root {
+    --suspense: 0s;
+  }
+
+  .balloon {
+    transition: none;
+  }
+
+  #room[data-phase="reveal"] .balloon:not([data-burst]),
   .cell[data-fresh] {
     animation: none;
+  }
+
+  #room[data-phase="reveal"] .balloon[data-burst] {
+    animation: vanish 1ms forwards;
   }
 }
 

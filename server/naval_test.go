@@ -130,7 +130,7 @@ func TestSeaBattleNeedsTwoPlayers(t *testing.T) {
 }
 
 func TestMovingShipsLeavesTheRestInPlace(t *testing.T) {
-	s := setSail(t, 12)
+	s := setSail(t, 8)
 	captain := s.team(0)[0]
 	before := map[int][]int{}
 	for index, ship := range s.game.fleets[0].ships {

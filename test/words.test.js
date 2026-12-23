@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { DECKS, wordsIn } from "../public/js/decks.js";
 import { LANGUAGES } from "../public/js/settings.js";
-import { dealWord, forgetDealtWords, pickWords, rememberWord } from "../public/js/words.js";
+import { dealWord, forgetDealtWords, pickEnoughWords, pickWords, rememberWord } from "../public/js/words.js";
 import { blockStorage, fakeStorage } from "./fake-storage.js";
 
 const numbered = (prefix, count) => Array.from({ length: count }, (_, index) => `${prefix}${index}`);
@@ -54,6 +54,15 @@ describe("dealing words", () => {
     expect(new Set(offered).size).toBe(5);
     expect(offered).not.toContain("a0");
     expect(new Set(deal(words, 9)).size).toBe(9);
+  });
+
+  test("fills up with the words seen longest ago when too few are new", () => {
+    const words = numbered("a", 40);
+    for (const word of words.slice(0, 38)) rememberWord(word);
+    const picked = pickEnoughWords(words, 8);
+    expect(picked.slice(0, 2).sort()).toEqual(["a38", "a39"]);
+    expect(new Set(picked).size).toBe(8);
+    expect(picked.slice(2).filter((word) => words.indexOf(word) >= 19)).toEqual([]);
   });
 
   test("still avoids repeats when the browser blocks storage", () => {

@@ -20,6 +20,7 @@ var (
 	errNameTaken     = errors.New("nameTaken")
 	errNotAllowed    = errors.New("notAllowed")
 	errTooFewPlayers = errors.New("tooFewPlayers")
+	errTooLow        = errors.New("tooLow")
 )
 
 // Player is one seat in a room; the score stays with the seat.

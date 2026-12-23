@@ -2,6 +2,7 @@ import { unlockSound } from "./cues.js";
 import { t } from "./i18n.js";
 import { impostor, impostorDecks } from "./impostor.js";
 import { naval } from "./naval.js";
+import { overshoot } from "./overshoot.js";
 import { act, createRoom, followRoom, joinRoom, seatExists } from "./rooms-api.js";
 import { byId, keepScreenOn, show } from "./screens.js";
 import { getSettings } from "./settings.js";
@@ -11,7 +12,7 @@ import { wolf } from "./wolf.js";
 const SEAT_KEY = "charadas-seat";
 const NAME_KEY = "charadas-name";
 const ROOMS_SITE = "https://charadas.fly.dev/";
-const GAMES = { impostor, wolf, naval };
+const GAMES = { impostor, wolf, naval, overshoot };
 const CAN_START = ["lobby", "result"];
 
 const room = byId("room");
@@ -128,7 +129,7 @@ function takeHostStep() {
 function heading() {
   if (view.phase === "lobby") return t("roomName", { code: view.code });
   if (view.phase === "vote") return t(game().voteTitle);
-  return game().heading(view);
+  return game().heading(view, names());
 }
 
 function status() {
@@ -211,7 +212,7 @@ function enterPhase() {
   phaseSession?.abort();
   phaseSession = new AbortController();
   session.signal.addEventListener("abort", () => phaseSession.abort());
-  byId("room-title").textContent = heading();
+  showError("room-error");
   room.dataset.game = view.game ?? "";
   room.dataset.phase = view.phase;
   room.dataset.stage = ["lobby", "vote", "result"].includes(view.phase) ? view.phase : "talk";
@@ -239,10 +240,12 @@ function render(newView) {
   view = newView;
   room.dataset.host = isHost();
   if (isNewPhase) enterPhase();
+  byId("room-title").textContent = heading();
   if (room.dataset.stage === "talk") byId("room-note").textContent = game().note(view, names());
   if (view.game) game().render?.(view, names());
+  const coins = view.detail?.coins ?? {};
   byId("room-players").replaceChildren(
-    ...[...view.players].sort((a, b) => b.score - a.score).map(playerRow),
+    ...[...view.players].sort((a, b) => b.score - a.score || (coins[b.id] ?? 0) - (coins[a.id] ?? 0)).map(playerRow),
   );
   renderHostPanel();
   if (room.hidden || isNewPhase) show("room");

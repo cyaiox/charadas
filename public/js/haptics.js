@@ -3,6 +3,7 @@ import { getSettings } from "./settings.js";
 const PATTERNS_MS = {
   correct: [90],
   pass: [90, 90, 90],
+  burst: [250],
   timeUp: [800],
 };
 

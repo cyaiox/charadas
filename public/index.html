@@ -39,10 +39,10 @@
                 <span data-t="settings"></span>
               </button>
           </div>
-          <div class="mt-5 grid gap-5 md:mt-0 md:grid-cols-2 md:gap-7">
+          <div class="mt-5 grid gap-5 md:mt-0 md:grid-cols-[1fr_2fr] md:gap-7">
             <section class="flex flex-col">
               <h2 class="text-xl font-semibold" data-t="onePhone"></h2>
-              <div class="mt-2 grid flex-1 grid-cols-2 gap-3">
+              <div class="mt-2 grid flex-1 grid-cols-2 gap-3 md:grid-cols-1">
                 <button id="open-charades" class="press flex flex-col rounded-3xl p-4 text-left text-ink hover:brightness-105 [--face:var(--color-sun)]">
                   <span class="player block w-20" aria-hidden="true">
                     <span class="player-phone">Taco</span>
@@ -75,13 +75,17 @@
                   <span class="mt-1.5 block leading-tight text-pretty" data-t="wolfPitch"></span>
                   <span class="mt-auto block pt-2 text-base font-semibold" data-t="wolfPlayers"></span>
                 </button>
-                <button id="open-naval" class="press col-span-2 flex items-center gap-4 rounded-3xl p-4 text-left text-ink hover:brightness-105 [--face:var(--color-yes)]">
-                  <img class="size-20 shrink-0" src="img/ship.webp" width="256" height="256" alt="">
-                  <span>
-                    <span class="block text-[min(6vw,1.5rem)] leading-none font-bold" data-t="naval"></span>
-                    <span class="mt-1.5 block leading-tight text-pretty" data-t="navalPitch"></span>
-                    <span class="block pt-2 text-base font-semibold" data-t="navalPlayers"></span>
-                  </span>
+                <button id="open-naval" class="press flex flex-col rounded-3xl p-4 text-left text-ink hover:brightness-105 [--face:var(--color-yes)]">
+                  <img class="size-20" src="img/ship.webp" width="256" height="256" alt="">
+                  <span class="mt-3 block text-[min(6vw,1.5rem)] leading-none font-bold" data-t="naval"></span>
+                  <span class="mt-1.5 block leading-tight text-pretty" data-t="navalPitch"></span>
+                  <span class="mt-auto block pt-2 text-base font-semibold" data-t="navalPlayers"></span>
+                </button>
+                <button id="open-overshoot" class="press flex flex-col rounded-3xl p-4 text-left text-ink hover:brightness-105 [--face:var(--color-sky)]">
+                  <img class="size-20" src="img/balloon.webp" width="256" height="256" alt="">
+                  <span class="mt-3 block text-[min(6vw,1.5rem)] leading-none font-bold" data-t="overshoot"></span>
+                  <span class="mt-1.5 block leading-tight text-pretty" data-t="overshootPitch"></span>
+                  <span class="mt-auto block pt-2 text-base font-semibold" data-t="overshootPlayers"></span>
                 </button>
               </div>
             </section>
@@ -217,8 +221,8 @@
         </div>
       </section>
 
-      <section id="room" class="screen group/room min-h-svh bg-lilac data-[phase=day]:bg-sun dim:bg-table dim:text-paper dim:[--focus:var(--color-paper)]" tabindex="-1" aria-labelledby="room-title" hidden>
-        <div class="mx-auto flex min-h-svh max-w-md flex-col gap-5 bg-inherit px-edge pt-edge group-data-[game=naval]/room:gap-3">
+      <section id="room" class="screen group/room min-h-svh bg-lilac data-[game=overshoot]:bg-sky data-[phase=day]:bg-sun dim:bg-table dim:text-paper dim:[--focus:var(--color-paper)]" tabindex="-1" aria-labelledby="room-title" hidden>
+        <div class="mx-auto flex min-h-svh max-w-md flex-col gap-5 bg-inherit px-edge pt-edge group-data-[game=naval]/room:gap-3 group-data-[game=overshoot]/room:gap-3 short:group-data-[game=overshoot]/room:max-w-3xl">
           <div class="flex items-center justify-between">
             <button data-back class="-ml-2 inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-lg font-medium hover:bg-ink hover:text-paper">
               <svg class="size-5" aria-hidden="true"><use href="#icon-back"/></svg>
@@ -228,11 +232,12 @@
               <svg class="size-5" aria-hidden="true"><use href="#icon-share"/></svg>
               <span data-t="share"></span>
             </button>
-            <p id="day-clock" role="timer" class="text-5xl leading-none font-bold tabular-nums hidden group-data-[phase=aim]/room:block group-data-[phase=day]/room:block"></p>
+            <p id="progress" class="hidden text-lg font-medium group-data-[phase=bid]/room:block group-data-[phase=reveal]/room:block"></p>
+            <p id="day-clock" role="timer" class="text-5xl leading-none font-bold tabular-nums hidden group-data-[phase=aim]/room:block group-data-[phase=bid]/room:block group-data-[phase=day]/room:block group-data-[phase=secrets]/room:block"></p>
           </div>
 
           <img id="result-image" class="hidden size-20 self-center group-data-[stage=result]/room:block" width="256" height="256" alt="">
-          <h1 id="room-title" class="text-4xl leading-tight font-bold text-balance group-data-[phase=aim]/room:sr-only group-data-[stage=lobby]/room:text-center group-data-[stage=result]/room:text-center"></h1>
+          <h1 id="room-title" class="text-4xl leading-tight font-bold text-balance group-data-[phase=aim]/room:sr-only group-data-[phase=bid]/room:text-question group-data-[phase=reveal]/room:suspense group-data-[stage=lobby]/room:text-center group-data-[stage=result]/room:text-center"></h1>
 
           <div class="hidden flex-col items-center gap-3 text-center group-data-[stage=lobby]/room:flex">
             <img id="room-qr" class="size-40 rounded-3xl bg-paper p-1" width="160" height="160" alt="">
@@ -249,7 +254,7 @@
             </button>
             <div id="night-choices" role="radiogroup" aria-labelledby="secret-help" class="grid grid-cols-2 gap-x-3 gap-y-4"></div>
             <p id="late" class="rounded-3xl bg-paper p-5 text-xl font-semibold text-ink" data-t="nextRound"></p>
-            <p id="room-note" aria-live="polite" class="text-xl leading-snug font-medium text-pretty"></p>
+            <p id="room-note" aria-live="polite" class="text-xl leading-snug font-medium text-pretty empty:hidden group-data-[phase=secrets]/room:text-question group-data-[phase=secrets]/room:font-semibold"></p>
           </div>
 
           <div id="vote-choices" role="radiogroup" aria-labelledby="room-title" class="hidden gap-3 group-data-[stage=vote]/room:grid"></div>
@@ -291,11 +296,54 @@
             </div>
           </div>
 
+          <div id="overshoot" class="hidden flex-col gap-4 group-data-[game=overshoot]/room:group-data-[stage=talk]/room:flex">
+            <form id="number-form" class="bidding">
+              <div class="flex flex-col items-center gap-2 [grid-area:balloon] group-data-[phase=secrets]/room:hidden">
+                <div id="balloon" class="balloon" aria-live="polite" aria-atomic="true">
+                  <span id="balloon-number"></span>
+                  <span id="balloon-name" class="font-semibold wrap-anywhere"></span>
+                  <img src="img/burst.webp" width="256" height="256" alt="">
+                </div>
+              </div>
+              <div id="quick-raises" class="grid gap-3 [grid-area:quick] short:gap-2">
+                <button type="button" class="btn min-h-11 px-1 tabular-nums"></button>
+                <button type="button" class="btn min-h-11 px-1 tabular-nums"></button>
+                <button type="button" class="btn min-h-11 px-1 tabular-nums"></button>
+              </div>
+              <p id="answer-card" class="suspense hidden text-center [grid-area:quick] group-data-[phase=reveal]/room:block">
+                <span class="block text-xl font-semibold" data-t="theAnswer"></span>
+                <span id="answer" class="block leading-none font-bold tabular-nums"></span>
+              </p>
+              <div id="number-row" class="flex gap-3 [grid-area:number]">
+                <label class="min-w-0 flex-1">
+                  <span id="number-label" class="sr-only"></span>
+                  <input id="number-input" name="number" class="block min-h-14 w-full rounded-2xl border-2 border-ink bg-paper px-4 text-2xl font-bold tabular-nums placeholder:text-lg placeholder:font-medium placeholder:text-ink/75" required maxlength="9" inputmode="numeric" autocomplete="off" enterkeyhint="send">
+                </label>
+                <button id="number-submit" class="btn px-5 [--face:var(--color-yes)]"></button>
+              </div>
+              <button id="get-off" type="button" class="btn w-full [--face:var(--color-sun)] [grid-area:off]" data-t="getOff"></button>
+              <button id="swap-question" type="button" class="btn w-full [grid-area:off]" data-t="swapQuestion"></button>
+              <p id="got-off" class="text-center font-medium text-pretty [grid-area:list] empty:hidden group-data-[phase=reveal]/room:hidden"></p>
+            </form>
+            <section class="suspense hidden group-data-[phase=reveal]/room:block" aria-labelledby="coins-title">
+              <h2 id="coins-title" class="pr-4 text-right font-medium" data-t="coinsTitle"></h2>
+              <ul id="coin-rows" class="mt-1 grid gap-2 short:grid-cols-2"></ul>
+            </section>
+            <section class="hidden rounded-3xl bg-paper p-5 group-data-[phase=secrets]/room:block" aria-labelledby="rules-title">
+              <h2 id="rules-title" class="text-xl font-semibold" data-t="rulesTitle"></h2>
+              <ul class="mt-2 grid gap-2 text-lg leading-snug text-pretty">
+                <li data-t="ruleRaise"></li>
+                <li data-t="ruleHeld"></li>
+                <li data-t="ruleOver"></li>
+              </ul>
+            </section>
+          </div>
+
           <ul id="room-players" class="hidden flex-wrap gap-2 group-data-[stage=lobby]/room:flex group-data-[stage=lobby]/room:justify-center group-data-[stage=result]/room:grid"></ul>
 
           <div class="sticky -bottom-px mt-auto flex flex-col gap-3 bg-inherit pt-3 pb-[calc(var(--spacing-edge)+0.5rem)]">
-            <p id="room-error" role="alert" class="text-lg leading-snug font-semibold empty:hidden"></p>
-            <p id="room-status" role="status" class="empty:hidden text-center text-lg leading-snug font-medium text-pretty"></p>
+            <p id="room-error" role="alert" class="peer text-center text-lg leading-snug font-semibold empty:hidden"></p>
+            <p id="room-status" role="status" class="empty:hidden group-data-[phase=bid]/room:peer-not-empty:hidden text-center text-lg leading-snug font-medium text-pretty"></p>
             <div class="hidden flex-col gap-3 group-data-[host=true]/room:flex">
               <div class="hidden flex-col gap-2 text-lg font-semibold group-data-[stage=lobby]/room:flex group-data-[stage=result]/room:flex">
                 <label class="flex items-center gap-3">
@@ -487,9 +535,19 @@
 
     <template id="player-row">
       <li class="flex min-h-12 items-center gap-3 rounded-2xl bg-paper px-4 py-2 text-lg leading-tight">
-        <span class="font-semibold"></span>
-        <span class="text-base empty:hidden"></span>
-        <span class="ml-auto font-semibold tabular-nums empty:hidden"></span>
+        <div class="flex min-w-0 flex-wrap items-baseline gap-x-3">
+          <span class="font-semibold wrap-anywhere"></span>
+          <span class="text-base empty:hidden"></span>
+        </div>
+        <span class="ml-auto shrink-0 font-semibold tabular-nums empty:hidden"></span>
+      </li>
+    </template>
+
+    <template id="coin-row">
+      <li class="flex min-h-12 items-center gap-3 rounded-2xl bg-paper px-4 py-2 text-lg leading-tight">
+        <span class="min-w-0 flex-1 font-semibold wrap-break-word"></span>
+        <span class="rounded-full bg-yes px-3 py-1 font-bold tabular-nums empty:hidden data-[lost=true]:bg-rose"></span>
+        <span class="min-w-8 shrink-0 text-right font-semibold tabular-nums"></span>
       </li>
     </template>
 

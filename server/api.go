@@ -29,6 +29,7 @@ var statuses = map[error]int{
 	errNameTaken:     http.StatusConflict,
 	errNotAllowed:    http.StatusConflict,
 	errTooFewPlayers: http.StatusConflict,
+	errTooLow:        http.StatusConflict,
 }
 
 // Server keeps every room in memory and serves the site.

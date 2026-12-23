@@ -23,6 +23,11 @@ game, and play:
   teams. Everyone captains at least one ship, and every ship fires once per round.
   Teammates see each other's targets, and all ships fire together after 20 seconds,
   or 3 seconds after the last one aims. The first team to sink the enemy fleet wins.
+- **¡Te pasaste!** (Too Far!), everyone on their own phone, 3 to 12 people. Eight
+  questions with a number for an answer, half of them about the people playing.
+  Say a higher number than the last one to take command, or get off if you think
+  it went too far. If the number held, its owner wins 4 coins and everyone aboard
+  wins 2. If it went over, everyone aboard loses 2 and those who got off win 2.
 
 The host can switch the room to another game without sharing the code again.
 
@@ -71,19 +76,27 @@ The Go server in `server/` serves the site and keeps rooms in memory.
   and at least 4, so uneven teams fire the same number of shots. A sunk ship keeps
   firing, so nobody sits out. Ships never touch each other. In simulations a battle
   took about 10 rounds with 4 ships and 7 with 6.
+- In ¡Te pasaste! up to four players first write a secret answer about themselves, in
+  45 seconds; trivia replaces the ones that never come. The first number has 20
+  seconds, and each one after it has a second less, from 10 down to 4. Getting off
+  is final, because numbers only go up. In simulations where players learn from
+  past rounds, the last number went over in about half the questions, and always
+  getting off paid less than playing. The host's phone sends the questions with
+  their answers, and the server only shows an answer at the reveal.
 - A game with a clock implements `Clocked`. The server ends the turn when the time is
   up, even if every phone is asleep.
 
-| File                 | Purpose                                      |
-| -------------------- | -------------------------------------------- |
-| `server/room.go`     | Players, seats, and the host                 |
-| `server/game.go`     | What every game shares: dealing and the vote |
-| `server/impostor.go` | Rules and scores of Impostor                 |
-| `server/wolf.go`     | Rules and scores of Hombre lobo              |
-| `server/naval.go`    | Rules and scores of Batalla naval            |
-| `server/view.go`     | What each player's phone may know            |
-| `server/api.go`      | HTTP routes, live updates, and the QR code   |
-| `server/site.go`     | Static files, compressed when possible       |
+| File                  | Purpose                                      |
+| --------------------- | -------------------------------------------- |
+| `server/room.go`      | Players, seats, and the host                 |
+| `server/game.go`      | What every game shares: dealing and the vote |
+| `server/impostor.go`  | Rules and scores of Impostor                 |
+| `server/wolf.go`      | Rules and scores of Hombre lobo              |
+| `server/naval.go`     | Rules and scores of Batalla naval            |
+| `server/overshoot.go` | Rules and scores of ¡Te pasaste!             |
+| `server/view.go`      | What each player's phone may know            |
+| `server/api.go`       | HTTP routes, live updates, and the QR code   |
+| `server/site.go`      | Static files, compressed when possible       |
 
 ## Offline
 
@@ -109,6 +122,9 @@ The site is static HTML and ES modules in `public/`. Tailwind builds
 | `public/js/wolf.js`          | What a room shows for Hombre lobo                   |
 | `public/js/naval.js`         | What a room shows for Batalla naval                 |
 | `public/js/sea.js`           | What each cell of the sea shows                     |
+| `public/js/overshoot.js`     | What a room shows for ¡Te pasaste!                  |
+| `public/js/questions.js`     | Its questions in every language                     |
+| `public/js/raises.js`        | Numbers to say with one tap, and reading typed ones |
 | `public/js/clock.js`         | Countdown of a turn in a room                       |
 | `public/js/rooms-api.js`     | Talks to the server                                 |
 | `public/js/decks.js`         | Decks: color, picture, and rule                     |
@@ -129,6 +145,16 @@ The site is static HTML and ES modules in `public/`. Tailwind builds
   reload. The browser remembers the words, so each phone keeps its own list.
 - When a deck runs out, the half that was shown longest ago returns.
 - Remix is built from every other deck, so new words join it automatically.
+
+## Questions
+
+- `questions.js` has the trivia of ¡Te pasaste!, with one answer shared by every
+  language, and the questions about players, with `{name}` where the name goes.
+- Only add trivia whose answer is a whole number that will not change. Each answer
+  was checked against Wikipedia or worked out. Leave out records that can be
+  broken, and facts where sources disagree.
+- Personal questions need an answer the player knows or can look up right away.
+  Players can swap a question they would rather not answer.
 
 ## Languages
 
