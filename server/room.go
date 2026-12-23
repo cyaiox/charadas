@@ -47,6 +47,7 @@ type Room struct {
 	players   []*Player
 	game      Game
 	rounds    int
+	alarm     *time.Timer
 	lastTouch time.Time
 }
 

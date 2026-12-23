@@ -1,6 +1,9 @@
 package main
 
-import "slices"
+import (
+	"slices"
+	"time"
+)
 
 const (
 	phaseLobby  = "lobby"
@@ -28,8 +31,15 @@ type Game interface {
 	detail(player *Player) any
 }
 
+// Clocked is a game whose turns end when the time is up, even if nobody acts.
+type Clocked interface {
+	deadline() time.Time
+	timeUp() (over bool)
+}
+
 var games = map[string]func(playing []int, action Action) (Game, error){
 	"impostor": dealImpostor,
+	"naval":    dealNaval,
 	"wolf":     dealWolf,
 }
 
@@ -80,6 +90,26 @@ func (r *Room) phase() string {
 		return phaseLobby
 	}
 	return r.game.table().phase
+}
+
+// deadline is when the turn ends by itself, or zero if no clock is running.
+func (r *Room) deadline() time.Time {
+	if clocked, ok := r.game.(Clocked); ok {
+		return clocked.deadline()
+	}
+	return time.Time{}
+}
+
+// ring ends the turn if its time is up, and reports whether it did.
+func (r *Room) ring(now time.Time) bool {
+	deadline := r.deadline()
+	if deadline.IsZero() || now.Before(deadline) {
+		return false
+	}
+	if r.game.(Clocked).timeUp() {
+		r.finish()
+	}
+	return true
 }
 
 func (r *Room) act(player *Player, action Action) error {

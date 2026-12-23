@@ -18,7 +18,7 @@ test.each(LANGUAGES)("%s has every text the page and the decks use", (language) 
 });
 
 test.each(LANGUAGES)("%s has every text the code asks for by name", (language) => {
-  const code = ["charades", "culture", "i18n", "impostor", "room-screen", "round", "wolf"]
+  const code = ["charades", "culture", "i18n", "impostor", "naval", "room-screen", "round", "wolf"]
     .map((name) => readFileSync(new URL(`../public/js/${name}.js`, import.meta.url), "utf8"))
     .join("\n");
   const direct = [...code.matchAll(/\bt\("([\w-]+)"/g)].map(([, key]) => key);

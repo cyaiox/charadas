@@ -156,7 +156,27 @@ func (s *Server) act(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	room.changed()
+	s.setAlarm(room)
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// setAlarm wakes the room when its turn ends by itself.
+func (s *Server) setAlarm(room *Room) {
+	if room.alarm != nil {
+		room.alarm.Stop()
+	}
+	deadline := room.deadline()
+	if deadline.IsZero() {
+		return
+	}
+	room.alarm = time.AfterFunc(time.Until(deadline), func() {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		if room.ring(time.Now()) {
+			room.changed()
+		}
+		s.setAlarm(room)
+	})
 }
 
 func (s *Server) events(w http.ResponseWriter, r *http.Request) {

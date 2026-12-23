@@ -1,6 +1,7 @@
 import { unlockSound } from "./cues.js";
 import { t } from "./i18n.js";
 import { impostor, impostorDecks } from "./impostor.js";
+import { naval } from "./naval.js";
 import { act, createRoom, followRoom, joinRoom, seatExists } from "./rooms-api.js";
 import { byId, keepScreenOn, show } from "./screens.js";
 import { getSettings } from "./settings.js";
@@ -10,7 +11,7 @@ import { wolf } from "./wolf.js";
 const SEAT_KEY = "charadas-seat";
 const NAME_KEY = "charadas-name";
 const ROOMS_SITE = "https://charadas.fly.dev/";
-const GAMES = { impostor, wolf };
+const GAMES = { impostor, wolf, naval };
 const CAN_START = ["lobby", "result"];
 
 const room = byId("room");
@@ -177,11 +178,10 @@ function coverSecret(covered) {
 }
 
 function enterTalk() {
-  secret.hidden = !view.playing;
+  secret.hidden = !view.playing || !game().secret;
   byId("late").hidden = view.playing;
-  byId("room-note").textContent = game().note(view, names());
   byId("night-choices").hidden = true;
-  if (!view.playing) return;
+  if (secret.hidden) return;
   coverSecret(true);
   if (view.phase !== "night") return;
   const targets = game().nightTargets(view);
@@ -210,6 +210,7 @@ function enterPhase() {
   phaseSession = new AbortController();
   session.signal.addEventListener("abort", () => phaseSession.abort());
   byId("room-title").textContent = heading();
+  room.dataset.game = view.game ?? "";
   room.dataset.phase = view.phase;
   room.dataset.stage = ["lobby", "vote", "result"].includes(view.phase) ? view.phase : "talk";
   if (view.phase === "lobby") byId("room-qr").src = `api/rooms/${view.code}/qr.svg`;
@@ -217,12 +218,13 @@ function enterPhase() {
   if (room.dataset.stage === "talk") enterTalk();
   if (view.phase === "vote") enterVote();
   if (view.phase === "result") enterResult();
-  if (view.game) game().enterPhase?.(view, phaseSession.signal);
+  if (view.game) game().enterPhase?.(view, phaseSession.signal, send);
 }
 
 function renderHostPanel() {
   const step = hostStep();
   const action = byId("room-action");
+  action.hidden = !step;
   action.textContent = t(step === "start" && view.phase === "result" ? "again" : step);
   action.disabled = step === "start" && missingPlayers() > 0;
   action.dataset.quiet = ["endNight", "closeVote"].includes(step);
@@ -235,6 +237,8 @@ function render(newView) {
   view = newView;
   room.dataset.host = isHost();
   if (isNewPhase) enterPhase();
+  if (room.dataset.stage === "talk") byId("room-note").textContent = game().note(view, names());
+  if (view.game) game().render?.(view, names());
   byId("room-players").replaceChildren(
     ...[...view.players].sort((a, b) => b.score - a.score).map(playerRow),
   );

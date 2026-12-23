@@ -75,6 +75,14 @@
                   <span class="mt-1.5 block leading-tight text-pretty" data-t="wolfPitch"></span>
                   <span class="mt-auto block pt-2 text-base font-semibold" data-t="wolfPlayers"></span>
                 </button>
+                <button id="open-naval" class="press col-span-2 flex items-center gap-4 rounded-3xl p-4 text-left text-ink hover:brightness-105 [--face:var(--color-yes)]">
+                  <img class="size-20 shrink-0" src="img/ship.webp" width="256" height="256" alt="">
+                  <span>
+                    <span class="block text-[min(6vw,1.5rem)] leading-none font-bold" data-t="naval"></span>
+                    <span class="mt-1.5 block leading-tight text-pretty" data-t="navalPitch"></span>
+                    <span class="block pt-2 text-base font-semibold" data-t="navalPlayers"></span>
+                  </span>
+                </button>
               </div>
             </section>
           </div>
@@ -209,8 +217,8 @@
         </div>
       </section>
 
-      <section id="room" class="screen group/room min-h-svh bg-lilac data-[phase=day]:bg-sun data-[phase=night]:bg-table data-[phase=night]:text-paper data-[phase=night]:[--focus:var(--color-paper)]" tabindex="-1" aria-labelledby="room-title" hidden>
-        <div class="mx-auto flex min-h-svh max-w-md flex-col gap-5 bg-inherit px-edge pt-edge">
+      <section id="room" class="screen group/room min-h-svh bg-lilac data-[phase=day]:bg-sun dim:bg-table dim:text-paper dim:[--focus:var(--color-paper)]" tabindex="-1" aria-labelledby="room-title" hidden>
+        <div class="mx-auto flex min-h-svh max-w-md flex-col gap-5 bg-inherit px-edge pt-edge group-data-[game=naval]/room:gap-3">
           <div class="flex items-center justify-between">
             <button data-back class="-ml-2 inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-lg font-medium hover:bg-ink hover:text-paper">
               <svg class="size-5" aria-hidden="true"><use href="#icon-back"/></svg>
@@ -220,13 +228,11 @@
               <svg class="size-5" aria-hidden="true"><use href="#icon-share"/></svg>
               <span data-t="share"></span>
             </button>
+            <p id="day-clock" role="timer" class="text-5xl leading-none font-bold tabular-nums hidden group-data-[phase=aim]/room:block group-data-[phase=day]/room:block"></p>
           </div>
 
           <img id="result-image" class="hidden size-20 self-center group-data-[stage=result]/room:block" width="256" height="256" alt="">
-          <div class="flex items-baseline justify-between gap-4">
-            <h1 id="room-title" class="flex-1 text-4xl leading-tight font-bold text-balance group-data-[stage=lobby]/room:text-center group-data-[stage=result]/room:text-center"></h1>
-            <p id="day-clock" role="timer" class="text-5xl leading-none font-bold tabular-nums group-not-data-[phase=day]/room:hidden"></p>
-          </div>
+          <h1 id="room-title" class="text-4xl leading-tight font-bold text-balance group-data-[phase=aim]/room:sr-only group-data-[stage=lobby]/room:text-center group-data-[stage=result]/room:text-center"></h1>
 
           <div class="hidden flex-col items-center gap-3 text-center group-data-[stage=lobby]/room:flex">
             <img id="room-qr" class="size-40 rounded-3xl bg-paper p-1" width="160" height="160" alt="">
@@ -243,7 +249,7 @@
             </button>
             <div id="night-choices" role="radiogroup" aria-labelledby="secret-help" class="grid grid-cols-2 gap-x-3 gap-y-4"></div>
             <p id="late" class="rounded-3xl bg-paper p-5 text-xl font-semibold text-ink" data-t="nextRound"></p>
-            <p id="room-note" class="text-xl leading-snug font-medium text-pretty"></p>
+            <p id="room-note" aria-live="polite" class="text-xl leading-snug font-medium text-pretty"></p>
           </div>
 
           <div id="vote-choices" role="radiogroup" aria-labelledby="room-title" class="hidden gap-3 group-data-[stage=vote]/room:grid"></div>
@@ -254,9 +260,40 @@
             <p id="result-word" class="text-4xl leading-tight font-bold text-balance empty:hidden"></p>
           </div>
 
+          <div id="naval" class="hidden flex-col gap-4 group-data-[game=naval]/room:flex">
+            <div class="hidden grid-cols-2 gap-3 text-ink group-data-[phase=fleet]/room:grid">
+              <div class="rounded-3xl bg-sun p-4">
+                <h2 class="font-medium" data-t="yourTeam"></h2>
+                <ul id="naval-own-team" class="text-lg leading-tight font-semibold wrap-anywhere"></ul>
+              </div>
+              <div class="rounded-3xl bg-rose p-4">
+                <h2 class="font-medium" data-t="enemyTeam"></h2>
+                <ul id="naval-enemy-team" class="text-lg leading-tight font-semibold wrap-anywhere"></ul>
+              </div>
+            </div>
+            <div class="grid grid-cols-[10rem_1fr] gap-4 group-data-[phase=result]/room:grid-cols-2">
+              <section class="group-data-[phase=aim]/room:col-span-2 group-data-[phase=fleet]/room:hidden" aria-labelledby="enemy-sea-title">
+                <h2 id="enemy-sea-title" class="mb-1 text-lg font-semibold group-data-[phase=aim]/room:sr-only" data-t="enemySea"></h2>
+                <div id="enemy-sea" class="sea short:mx-auto short:group-data-[phase=aim]/room:max-w-[calc(100svh-6rem)]" role="group" aria-labelledby="enemy-sea-title"></div>
+              </section>
+              <section aria-labelledby="own-sea-title">
+                <h2 id="own-sea-title" class="mb-1 text-lg font-semibold group-data-[phase=fleet]/room:sr-only" data-t="ownSea"></h2>
+                <div id="own-sea" class="sea" role="img"></div>
+              </section>
+              <section class="hidden group-data-[phase=aim]/room:block" aria-labelledby="enemy-ships-title">
+                <h2 id="enemy-ships-title" class="mb-1 text-lg font-semibold" data-t="enemyShips"></h2>
+                <ul id="enemy-ships" class="grid gap-1"></ul>
+              </section>
+              <div class="hidden flex-col justify-center gap-4 group-data-[phase=fleet]/room:flex">
+                <button id="naval-move" class="btn px-3 text-lg leading-tight"></button>
+                <button id="naval-switch" class="btn px-3 text-lg leading-tight" data-t="switchTeam"></button>
+              </div>
+            </div>
+          </div>
+
           <ul id="room-players" class="hidden flex-wrap gap-2 group-data-[stage=lobby]/room:flex group-data-[stage=lobby]/room:justify-center group-data-[stage=result]/room:grid"></ul>
 
-          <div class="sticky bottom-0 mt-auto flex flex-col gap-3 bg-inherit pt-3 pb-[calc(var(--spacing-edge)+0.5rem)]">
+          <div class="sticky -bottom-px mt-auto flex flex-col gap-3 bg-inherit pt-3 pb-[calc(var(--spacing-edge)+0.5rem)]">
             <p id="room-error" role="alert" class="text-lg leading-snug font-semibold empty:hidden"></p>
             <p id="room-status" role="status" class="empty:hidden text-center text-lg leading-snug font-medium text-pretty"></p>
             <div class="hidden flex-col gap-3 group-data-[host=true]/room:flex">

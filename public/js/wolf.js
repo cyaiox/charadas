@@ -1,3 +1,4 @@
+import { runClock } from "./clock.js";
 import { playCue } from "./cues.js";
 import { t } from "./i18n.js";
 import { byId } from "./screens.js";
@@ -17,22 +18,6 @@ function dayHelp(view, { nameOf, listed }) {
   const pack = otherWolves(view);
   const learned = t(`clue-${clue}`, { name: nameOf(yourPick) });
   return pack.length > 0 ? `${learned} ${t("yourPack", { names: listed(pack) })}` : learned;
-}
-
-function runDayClock(secondsLeft, signal) {
-  const clock = byId("day-clock");
-  const deadline = Date.now() + secondsLeft * 1000;
-  let ticking;
-  const tick = () => {
-    const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
-    clock.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
-    if (left > 0) return;
-    clearInterval(ticking);
-    if (secondsLeft > 0) playCue("timeUp");
-  };
-  ticking = setInterval(tick, 250);
-  signal.addEventListener("abort", () => clearInterval(ticking));
-  tick();
 }
 
 /** Werewolf, as a room shows it: one night, one talk, and one vote. */
@@ -61,7 +46,9 @@ export const wolf = {
   nightTargets: ({ players, detail, you }) =>
     players.filter(({ id, playing }) => playing && id !== you && !detail.pack?.includes(id)),
   enterPhase({ phase, detail }, signal) {
-    if (phase === "day") runDayClock(detail.secondsLeft, signal);
+    if (phase !== "day") return;
+    const setClock = runClock(byId("day-clock"), signal, (left) => left === 0 && playCue("timeUp"));
+    setClock(detail.secondsLeft * 1000);
   },
   result({ detail }, { listed }) {
     const wolves = Object.entries(detail.result.roles).filter(([, role]) => role === "wolf");

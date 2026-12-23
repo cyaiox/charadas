@@ -32,6 +32,7 @@
 }
 
 @custom-variant short (@media (max-height: 30rem) and (orientation: landscape));
+@custom-variant dim (&:is([data-phase="night"], [data-phase="fleet"], [data-phase="aim"]));
 
 @layer base {
   html {
@@ -128,6 +129,111 @@
     rotate: -4deg;
   }
 
+  .sea {
+    container-type: inline-size;
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 2px;
+    border-radius: 0.75rem;
+    background: var(--color-table);
+  }
+
+  .sea:has(.sea-label) {
+    grid-template-columns: 1.25rem repeat(8, minmax(0, 1fr));
+  }
+
+  .sea-label {
+    place-self: center;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  .cell {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    border-radius: 22%;
+    background: var(--mark, none) var(--water, var(--color-aqua));
+    color: var(--color-ink);
+    font-size: 7cqw;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .cell[data-state="miss"] {
+    --water: oklch(from var(--color-aqua) 0.68 0.08 h);
+    --mark: radial-gradient(circle, var(--color-ink) 18%, transparent 21%);
+  }
+
+  .cell:is([data-state="hit"], [data-state="sunk"]) {
+    --cross: var(--color-ink);
+    --water: var(--color-rose);
+    --mark:
+      linear-gradient(45deg, transparent 42%, var(--cross) 44% 56%, transparent 58%),
+      linear-gradient(-45deg, transparent 42%, var(--cross) 44% 56%, transparent 58%);
+  }
+
+  .cell[data-state="sunk"] {
+    --cross: var(--color-rose);
+    --water: var(--color-ink);
+  }
+
+  .cell:is([data-state="aim"], [data-state="ship"]) {
+    --water: var(--color-sun);
+  }
+
+  .cell[data-state="aim"] {
+    --mark: radial-gradient(
+      circle,
+      var(--color-ink) 12%,
+      transparent 15% 36%,
+      var(--color-ink) 39% 50%,
+      transparent 53%
+    );
+  }
+
+  .cell:is([data-state="mate-aim"], [data-state="mate-ship"]) {
+    --water: var(--color-paper);
+  }
+
+  .cell[data-fresh] {
+    animation: land 350ms ease-out;
+    box-shadow: inset 0 0 0 3px var(--color-paper);
+  }
+
+  .cell:focus-visible {
+    z-index: 1;
+  }
+
+  .ship-row {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    line-height: 1.25;
+  }
+
+  .ship-captain {
+    min-width: 0;
+    flex: 1;
+    overflow-wrap: anywhere;
+    font-weight: 600;
+  }
+
+  .ship-part {
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 22%;
+    background: var(--color-paper);
+  }
+
+  .ship-row[data-sunk] .ship-captain {
+    text-decoration: line-through 2px;
+  }
+
+  .ship-row[data-sunk] .ship-part {
+    background: var(--color-rose);
+  }
+
   .player[data-tilt="down"] .player-phone {
     top: 16cqw;
     transform: rotateX(-42deg);
@@ -138,6 +244,18 @@
     top: -4cqw;
     transform: rotateX(42deg);
     rotate: none;
+  }
+}
+
+@keyframes land {
+  from {
+    scale: 1.7;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cell[data-fresh] {
+    animation: none;
   }
 }
 

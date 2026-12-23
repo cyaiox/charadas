@@ -19,6 +19,11 @@ game, and play:
   wolf, and villagers learn if a person left home. Only wolves and the seer leave
   home.
 
+- **Batalla naval** (Sea Battle), everyone on their own phone, 2 to 12 people in two
+  teams. Everyone captains at least one ship, and every ship fires once per round.
+  Teammates see each other's targets, and all ships fire together after 20 seconds,
+  or 3 seconds after the last one aims. The first team to sink the enemy fleet wins.
+
 The host can switch the room to another game without sharing the code again.
 
 Play at <https://charadas.fly.dev>. <https://cyaiox.github.io/charadas/> has
@@ -62,6 +67,12 @@ The Go server in `server/` serves the site and keeps rooms in memory.
 - Hombre lobo has one wolf for 4 to 6 players, two for 7 to 9, and three from 10. In
   simulations with wolves that adapt their lies, the village won 55 to 70% of the
   rounds, so a win is worth 2 points to a wolf and 1 to a villager.
+- In Batalla naval both fleets have as many ships as the larger team has players,
+  and at least 4, so uneven teams fire the same number of shots. A sunk ship keeps
+  firing, so nobody sits out. Ships never touch each other. In simulations a battle
+  took about 10 rounds with 4 ships and 7 with 6.
+- A game with a clock implements `Clocked`. The server ends the turn when the time is
+  up, even if every phone is asleep.
 
 | File                 | Purpose                                      |
 | -------------------- | -------------------------------------------- |
@@ -69,6 +80,7 @@ The Go server in `server/` serves the site and keeps rooms in memory.
 | `server/game.go`     | What every game shares: dealing and the vote |
 | `server/impostor.go` | Rules and scores of Impostor                 |
 | `server/wolf.go`     | Rules and scores of Hombre lobo              |
+| `server/naval.go`    | Rules and scores of Batalla naval            |
 | `server/view.go`     | What each player's phone may know            |
 | `server/api.go`      | HTTP routes, live updates, and the QR code   |
 | `server/site.go`     | Static files, compressed when possible       |
@@ -95,6 +107,9 @@ The site is static HTML and ES modules in `public/`. Tailwind builds
 | `public/js/room-screen.js`   | Screens of a room, shared by its games              |
 | `public/js/impostor.js`      | What a room shows for Impostor                      |
 | `public/js/wolf.js`          | What a room shows for Hombre lobo                   |
+| `public/js/naval.js`         | What a room shows for Batalla naval                 |
+| `public/js/sea.js`           | What each cell of the sea shows                     |
+| `public/js/clock.js`         | Countdown of a turn in a room                       |
 | `public/js/rooms-api.js`     | Talks to the server                                 |
 | `public/js/decks.js`         | Decks: color, picture, and rule                     |
 | `public/js/decks/`           | Words of every deck, one file per language          |
