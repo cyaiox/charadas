@@ -103,8 +103,10 @@ async function send(action) {
   try {
     await act(seat, action);
     showError("room-error");
+    return true;
   } catch (error) {
     showError("room-error", error);
+    return false;
   }
 }
 

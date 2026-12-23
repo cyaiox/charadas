@@ -12,8 +12,11 @@ const STEPS = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -SEA_SIZE, ArrowDown: SEA
 const enemySea = byId("enemy-sea");
 const ownSea = byId("own-sea");
 
+const unconfirmed = new Map();
+
 let setClock;
 let shownSalvo;
+let drawEnemySea;
 
 const create = (tag, properties) => Object.assign(document.createElement(tag), properties);
 const initial = (name) => [...name][0].toUpperCase();
@@ -28,13 +31,21 @@ function moveFocus(event) {
   next.focus();
 }
 
+async function aim(target, state, send) {
+  unconfirmed.set(target, state === "aim" ? "water" : "aim");
+  drawEnemySea();
+  const isConfirmed = await send({ type: "aim", target });
+  unconfirmed.delete(target);
+  if (!isConfirmed) drawEnemySea();
+}
+
 function buildEnemySea(canAim, send) {
   const label = (textContent) => create("span", { className: "sea-label", textContent, ariaHidden: "true" });
   const cells = Array.from({ length: SEA_SIZE ** 2 }, (_, target) => {
     const cell = create("button", { className: "cell", tabIndex: target === 0 ? 0 : -1, disabled: !canAim });
     cell.onclick = () => {
       unlockSound();
-      if (cell.ariaDisabled !== "true") send({ type: "aim", target });
+      if (cell.ariaDisabled !== "true") aim(target, cell.dataset.state, send);
     };
     return cell;
   });
@@ -47,8 +58,9 @@ function buildEnemySea(canAim, send) {
 
 function drawSea(sea, fleet, { aims, you, nameOf }) {
   const cells = sea.querySelectorAll(".cell");
-  readSea(fleet, aims, you).forEach(({ state, owner }, index) => {
+  readSea(fleet, aims, you).forEach(({ state: confirmed, owner }, index) => {
     const cell = cells[index];
+    const state = (sea === enemySea && unconfirmed.get(index)) || confirmed;
     const name = owner ? nameOf(owner) : "";
     cell.dataset.state = state;
     cell.toggleAttribute("data-fresh", fleet.fresh.includes(index));
@@ -129,6 +141,7 @@ export const naval = {
   enterPhase(view, signal, send) {
     byId("naval").hidden = !view.playing;
     shownSalvo = view.phase === "result" ? shownSalvo : view.detail.salvo;
+    unconfirmed.clear();
     if (view.phase === "aim") {
       setClock = runClock(byId("day-clock"), signal, (left) => {
         if (left > 0 && left <= LAST_SECONDS) playCue("tick");
@@ -145,7 +158,9 @@ export const naval = {
     if (view.phase === "aim") setClock(detail.millisLeft);
     if (!view.playing) return;
     drawTeams(view, names);
-    drawSea(enemySea, detail.enemy, { aims: detail.aims, you, nameOf: names.nameOf });
+    if (detail.salvo !== shownSalvo) unconfirmed.clear();
+    drawEnemySea = () => drawSea(enemySea, detail.enemy, { aims: detail.aims, you, nameOf: names.nameOf });
+    drawEnemySea();
     drawSea(ownSea, detail.own, { aims: {}, you, nameOf: names.nameOf });
     ownSea.ariaLabel = t("shipsAfloat", { count: afloat(detail.own) });
     byId("enemy-ships").replaceChildren(...detail.enemy.ships.map((ship) => shipRow(ship, names.nameOf)));
