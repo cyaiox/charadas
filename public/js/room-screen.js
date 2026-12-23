@@ -1,30 +1,33 @@
-import { DECKS, wordsIn } from "./decks.js";
+import { unlockSound } from "./cues.js";
 import { t } from "./i18n.js";
+import { impostor, impostorDecks } from "./impostor.js";
 import { act, createRoom, followRoom, joinRoom, seatExists } from "./rooms-api.js";
 import { byId, keepScreenOn, show } from "./screens.js";
 import { getSettings } from "./settings.js";
 import { readStored, writeStored } from "./storage.js";
-import { pickWords, rememberWord } from "./words.js";
+import { wolf } from "./wolf.js";
 
 const SEAT_KEY = "charadas-seat";
 const NAME_KEY = "charadas-name";
 const ROOMS_SITE = "https://charadas.fly.dev/";
-const MIN_PLAYERS = 3;
-const WORDS_OFFERED = 10;
-const HOST_ACTIONS = { lobby: "start", clues: "openVote", vote: "closeVote", result: "start" };
-const HOST_LABELS = { lobby: "start", clues: "openVote", vote: "closeVote", result: "again" };
+const GAMES = { impostor, wolf };
+const CAN_START = ["lobby", "result"];
 
 const room = byId("room");
 const secret = byId("secret");
-const impostorDecks = DECKS.filter((deck) => deck.rule === "describe");
 
 let session;
+let phaseSession;
 let seat;
 let view;
 
-const codeInAddress = () => new URLSearchParams(location.search).get("room")?.toUpperCase() ?? "";
+const inAddress = (key) => new URLSearchParams(location.search).get(key) ?? "";
+const codeInAddress = () => inAddress("room").toUpperCase();
 const nameOf = (id) => view.players.find((player) => player.id === id)?.name ?? "";
+const listed = (ids) => new Intl.ListFormat(getSettings().language).format(ids.map(nameOf));
 const isHost = () => view.you === view.host;
+const game = () => GAMES[view.game];
+const names = () => ({ nameOf, listed, isHost: isHost(), host: nameOf(view.host) });
 
 function showError(id, error) {
   byId(id).textContent = error ? t(`error-${error.message}`) ?? t("error-unknown") : "";
@@ -33,7 +36,13 @@ function showError(id, error) {
 function showJoin(error) {
   const code = codeInAddress();
   const entering = Boolean(code) || history.state?.mode === "enter";
+  const wanted = history.state?.game ?? inAddress("game");
+  const id = wanted in GAMES ? wanted : "impostor";
+  byId("room-game").value = id;
   byId("join").dataset.mode = entering ? "enter" : "create";
+  byId("join-image").src = `img/${entering ? "party" : GAMES[id].image}.webp`;
+  byId("join-title").textContent = t(entering ? "enterTitle" : id);
+  byId("join-pitch").textContent = t(entering ? "enterPitch" : `${id}Pitch`);
   byId("join-code").disabled = !entering;
   byId("join-code").value = code;
   byId("join-name").value = readStored(NAME_KEY) ?? "";
@@ -98,127 +107,174 @@ async function send(action) {
   }
 }
 
-function hostAction() {
-  if (HOST_ACTIONS[view.phase] !== "start") return send({ type: HOST_ACTIONS[view.phase] });
-  const deck =
-    impostorDecks.find(({ id }) => id === byId("room-deck").value) ??
-    impostorDecks[Math.floor(Math.random() * impostorDecks.length)];
-  return send({
-    type: "start",
-    deck: deck.id,
-    words: pickWords(wordsIn(deck, getSettings().language), WORDS_OFFERED),
-  });
+const chosenGame = () => byId("room-game").value;
+const missingPlayers = () =>
+  GAMES[chosenGame()].minPlayers - view.players.filter((player) => player.connected).length;
+
+function hostStep() {
+  if (CAN_START.includes(view.phase)) return "start";
+  return view.phase === "vote" ? "closeVote" : game().hostStep[view.phase];
+}
+
+function takeHostStep() {
+  const type = hostStep();
+  if (type !== "start") return send({ type });
+  return send({ type, game: chosenGame(), ...GAMES[chosenGame()].deal() });
 }
 
 function heading() {
-  const { phase, code, deck, result } = view;
-  if (phase === "lobby") return t("roomName", { code });
-  if (phase === "clues") return t(`deck-${deck}`);
-  if (phase === "vote") return t("voteTitle");
-  return t(result.caught ? "caught" : "escaped");
+  if (view.phase === "lobby") return t("roomName", { code: view.code });
+  if (view.phase === "vote") return t(game().voteTitle);
+  return game().heading(view);
 }
 
 function status() {
-  const host = nameOf(view.host);
-  const missing = MIN_PLAYERS - view.players.filter((player) => player.connected).length;
   if (view.phase === "vote") return t("voted", { count: view.voted, total: view.voters });
-  if (view.phase === "clues") return isHost() ? t("hostOpensVote") : t("waitForVote", { host });
-  if (missing > 0) return t(missing === 1 ? "missingOne" : "missingMany", { count: missing });
-  return isHost() ? "" : t("waitForHost", { host });
+  if (!CAN_START.includes(view.phase)) return game().status(view, names());
+  if (!isHost()) return t("waitForHost", { host: nameOf(view.host) });
+  const missing = missingPlayers();
+  if (missing <= 0) return "";
+  return t(missing === 1 ? "missingOne" : "missingMany", { count: missing });
+}
+
+function rowDetail(player) {
+  const target = view.votes?.[player.id];
+  const parts = view.game ? [game().playerDetail(view, player)] : [];
+  if (target) parts.push(t("votedFor", { name: nameOf(target) }));
+  if (!player.connected) parts.push(t("disconnected"));
+  if (player.id === view.host && view.phase === "lobby") parts.push(t("host"));
+  return parts.filter(Boolean).join(", ");
 }
 
 function playerRow(player) {
   const row = byId("player-row").content.cloneNode(true);
   const [name, detail, score] = row.querySelectorAll("span");
   name.textContent = player.id === view.you ? t("you", { name: player.name }) : player.name;
-  const target = view.result?.votes[player.id];
-  if (target) detail.textContent = t("votedFor", { name: nameOf(target) });
-  else if (!player.connected) detail.textContent = t("disconnected");
-  else if (player.id === view.host && view.phase === "lobby") detail.textContent = t("host");
+  detail.textContent = rowDetail(player);
   score.textContent = view.round > 0 ? t(player.score === 1 ? "pointsOne" : "pointsMany", { count: player.score }) : "";
   return row;
 }
 
-function voteOption(player) {
-  const option = byId("vote-option").content.cloneNode(true);
+function playerChoice(type, chosen, player) {
+  const option = byId("player-choice").content.cloneNode(true);
   const input = option.querySelector("input");
-  input.value = player.id;
-  input.checked = player.id === view.yourVote;
-  input.onchange = () => send({ type: "vote", target: player.id });
+  input.name = type;
+  input.checked = player.id === chosen;
+  input.onchange = () => send({ type, target: player.id });
   option.querySelector("span").textContent = player.name;
   return option;
 }
 
 function coverSecret(covered) {
+  const face = covered ? { help: t(game().coveredHelp) } : game().secret(view, names());
   secret.dataset.covered = covered;
-  byId("secret-title").textContent = covered ? "" : t(view.impostor ? "youAreTheImpostor" : "yourWord");
-  byId("secret-word").textContent = covered || view.impostor ? "" : view.word;
-  byId("secret-help").textContent = covered ? t("showSecret") : t(view.impostor ? "impostorHelp" : "wordHelp");
+  byId("secret-image").hidden = !face.image;
+  if (face.image) byId("secret-image").src = `img/${face.image}.webp`;
+  byId("secret-title").textContent = face.title ?? "";
+  byId("secret-word").textContent = face.word ?? "";
+  byId("secret-help").textContent = face.help;
+  byId("night-choices").hidden = covered || view.phase !== "night";
 }
 
-function startPhase() {
+function enterTalk() {
+  secret.hidden = !view.playing;
+  byId("late").hidden = view.playing;
+  byId("room-note").textContent = game().note(view, names());
+  byId("night-choices").hidden = true;
+  if (!view.playing) return;
+  coverSecret(true);
+  if (view.phase !== "night") return;
+  const targets = game().nightTargets(view);
+  byId("night-choices").replaceChildren(
+    ...targets.map((player) => playerChoice("pick", view.detail.yourPick, player)),
+  );
+}
+
+function enterVote() {
+  const others = view.players.filter((player) => player.playing && player.id !== view.you);
+  byId("vote-choices").replaceChildren(
+    ...(view.playing ? others.map((player) => playerChoice("vote", view.yourVote, player)) : []),
+  );
+}
+
+function enterResult() {
+  const { lead, note = "", word = "" } = game().result(view, names());
+  byId("result-image").src = `img/${game().image}.webp`;
+  byId("result-lead").textContent = lead;
+  byId("result-note").textContent = note;
+  byId("result-word").textContent = word;
+}
+
+function enterPhase() {
+  phaseSession?.abort();
+  phaseSession = new AbortController();
+  session.signal.addEventListener("abort", () => phaseSession.abort());
   byId("room-title").textContent = heading();
+  room.dataset.phase = view.phase;
+  room.dataset.stage = ["lobby", "vote", "result"].includes(view.phase) ? view.phase : "talk";
   if (view.phase === "lobby") byId("room-qr").src = `api/rooms/${view.code}/qr.svg`;
-  if (view.phase === "clues") {
-    secret.hidden = !view.playing;
-    byId("late").hidden = view.playing;
-    byId("starter").textContent = t("starter", { name: nameOf(view.starter) });
-    coverSecret(true);
-  }
-  if (view.phase === "vote") {
-    const others = view.players.filter((player) => player.playing && player.id !== view.you);
-    byId("vote-options").replaceChildren(...(view.playing ? others.map(voteOption) : []));
-  }
-  if (view.phase === "result") {
-    byId("result-impostor").textContent = t("itWas", { name: nameOf(view.result.impostor) });
-    byId("result-word").textContent = view.result.word;
-    rememberWord(view.result.word);
-  }
+  if (view.game && view.phase === "result") byId("room-game").value = view.game;
+  if (room.dataset.stage === "talk") enterTalk();
+  if (view.phase === "vote") enterVote();
+  if (view.phase === "result") enterResult();
+  if (view.game) game().enterPhase?.(view, phaseSession.signal);
+}
+
+function renderHostPanel() {
+  const step = hostStep();
+  const action = byId("room-action");
+  action.textContent = t(step === "start" && view.phase === "result" ? "again" : step);
+  action.disabled = step === "start" && missingPlayers() > 0;
+  action.dataset.quiet = ["endNight", "closeVote"].includes(step);
+  byId("room-deck-field").hidden = chosenGame() !== "impostor";
+  byId("room-status").textContent = status();
 }
 
 function render(newView) {
   const isNewPhase = view?.phase !== newView.phase || view?.round !== newView.round;
   view = newView;
-  room.dataset.phase = view.phase;
   room.dataset.host = isHost();
-  if (isNewPhase) startPhase();
+  if (isNewPhase) enterPhase();
   byId("room-players").replaceChildren(
     ...[...view.players].sort((a, b) => b.score - a.score).map(playerRow),
   );
-  byId("room-status").textContent = status();
-  const action = byId("room-action");
-  action.textContent = t(HOST_LABELS[view.phase]);
-  action.disabled =
-    HOST_ACTIONS[view.phase] === "start" &&
-    view.players.filter((player) => player.connected).length < MIN_PLAYERS;
+  renderHostPanel();
   if (room.hidden || isNewPhase) show("room");
 }
 
 const shareRoom = () => navigator.share({ url: location.href }).catch(() => {});
 
+function goToRoomsSite() {
+  const newRoom = history.state?.mode === "enter" ? "" : `?room=&game=${history.state?.game ?? ""}`;
+  location.href = ROOMS_SITE + (location.search || newRoom);
+}
+
 /** Opens the room in the address, or asks for a name first. */
 export function enterRoom() {
-  if (location.hostname.endsWith(".github.io")) {
-    const newRoom = history.state?.mode === "enter" ? "" : "?room=";
-    location.href = ROOMS_SITE + (location.search || newRoom);
-    return;
-  }
+  if (location.hostname.endsWith(".github.io")) return goToRoomsSite();
   const saved = readStored(SEAT_KEY);
-  if (saved && saved.code === codeInAddress()) sitDown(saved);
-  else showJoin();
+  if (saved && saved.code === codeInAddress()) return sitDown(saved);
+  return showJoin();
 }
 
 export const leaveRoom = () => session?.abort();
 
+function translatedOption(value, key) {
+  const option = Object.assign(document.createElement("option"), { value });
+  option.dataset.t = key;
+  return option;
+}
+
 export function setUpRooms() {
   byId("join-form").onsubmit = join;
-  byId("room-action").onclick = hostAction;
+  byId("room-action").onclick = takeHostStep;
   byId("room-share").onclick = shareRoom;
   byId("room-share").hidden = !navigator.share;
-  secret.onclick = () => coverSecret(secret.dataset.covered !== "true");
-  for (const deck of impostorDecks) {
-    const option = Object.assign(document.createElement("option"), { value: deck.id });
-    option.dataset.t = `deck-${deck.id}`;
-    byId("room-deck").append(option);
-  }
+  byId("room-game").append(...Object.keys(GAMES).map((id) => translatedOption(id, id)));
+  byId("room-game").onchange = renderHostPanel;
+  byId("room-deck").append(...impostorDecks.map(({ id }) => translatedOption(id, `deck-${id}`)));
+  secret.onclick = () => {
+    unlockSound();
+    coverSecret(secret.dataset.covered !== "true");
+  };
 }

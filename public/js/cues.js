@@ -20,6 +20,7 @@ export function unlockSound() {
 /** Plays the sound for a cue and vibrates if that cue has a pattern. */
 export function playCue(name) {
   vibrate(name);
+  if (!audio) return;
   let startsAt = audio.currentTime;
   for (const [frequency, seconds] of CUES[name]) {
     const tone = new OscillatorNode(audio, { type: "triangle", frequency });

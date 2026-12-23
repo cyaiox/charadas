@@ -14,6 +14,8 @@ const SCREENS = {
   room: enterRoom,
 };
 
+const RELOADABLE = ["hub", "charades", "join", "room"];
+
 function showCurrent() {
   leaveCharades();
   leaveCulture();
@@ -36,7 +38,8 @@ function putHubBehindInvitation() {
 window.addEventListener("popstate", showCurrent);
 byId("open-charades").onclick = () => open({ screen: "charades" });
 byId("open-culture").onclick = () => open({ screen: "culture" });
-byId("open-impostor").onclick = () => open({ screen: "room", mode: "create" });
+byId("open-impostor").onclick = () => open({ screen: "room", mode: "create", game: "impostor" });
+byId("open-wolf").onclick = () => open({ screen: "room", mode: "create", game: "wolf" });
 byId("open-code").onclick = () => open({ screen: "room", mode: "enter" });
 for (const button of document.querySelectorAll("[data-back]")) button.onclick = () => history.back();
 for (const button of document.querySelectorAll("[data-settings]")) {
@@ -50,4 +53,4 @@ setUpSettings();
 translatePage();
 putHubBehindInvitation();
 showCurrent();
-useOffline(() => !byId("hub").hidden);
+useOffline(() => RELOADABLE.some((id) => !byId(id).hidden));

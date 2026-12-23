@@ -18,13 +18,17 @@ test.each(LANGUAGES)("%s has every text the page and the decks use", (language) 
 });
 
 test.each(LANGUAGES)("%s has every text the code asks for by name", (language) => {
-  const code = ["charades", "culture", "i18n", "room-screen", "round"]
+  const code = ["charades", "culture", "i18n", "impostor", "room-screen", "round", "wolf"]
     .map((name) => readFileSync(new URL(`../public/js/${name}.js`, import.meta.url), "utf8"))
     .join("\n");
   const direct = [...code.matchAll(/\bt\("([\w-]+)"/g)].map(([, key]) => key);
   const chosen = [...code.matchAll(/\bt\([^()]*\? "(\w+)" : "(\w+)"/g)].flatMap(([, yes, no]) => [yes, no]);
   const errors = [...readFileSync(new URL("../server/room.go", import.meta.url), "utf8").matchAll(/errors\.New\("(\w+)"\)/g)];
-  const used = [...direct, ...chosen, ...errors.map(([, key]) => `error-${key}`)];
+  const rules = readFileSync(new URL("../server/wolf.go", import.meta.url), "utf8");
+  const clues = [...rules.matchAll(/\bclue\w+ += "(\w+)"/g)].map(([, clue]) => `clue-${clue}`);
+  const roles = [...rules.matchAll(/\brole\w+ += "(\w+)"/g)].flatMap(([, role]) => [`role-${role}`, `you-${role}`, `night-${role}`]);
+  expect([clues.length, roles.length]).toEqual([7, 9]);
+  const used = [...direct, ...chosen, ...clues, ...roles, ...errors.map(([, key]) => `error-${key}`)];
   expect(used.length).toBeGreaterThan(30);
   expect(used.filter((key) => !MESSAGES[language][key])).toEqual([]);
 });

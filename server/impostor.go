@@ -7,27 +7,40 @@ import (
 )
 
 const (
-	phaseLobby  = "lobby"
-	phaseClues  = "clues"
-	phaseVote   = "vote"
-	phaseResult = "result"
+	phaseClues = "clues"
 
-	maxWords      = 50
-	maxWordLength = 60
+	impostorPlayers = 3
+	maxDeckLength   = 16
+	maxWords        = 50
+	maxWordLength   = 60
 
 	pointsForCatching = 1
 	pointsForEscaping = 2
 )
 
-// Round is one word, one impostor, and one vote.
-type Round struct {
-	phase    string
+// Impostor is a round where everyone but one player knows the word.
+type Impostor struct {
+	Table
 	deck     string
 	word     string
 	impostor int
 	starter  int
-	playing  []int
-	votes    map[int]int
+}
+
+// ImpostorDetail is what one player may know about the round.
+type ImpostorDetail struct {
+	Deck     string          `json:"deck"`
+	Word     string          `json:"word,omitempty"`
+	Impostor bool            `json:"impostor"`
+	Starter  int             `json:"starter"`
+	Result   *ImpostorResult `json:"result,omitempty"`
+}
+
+// ImpostorResult reveals the round once the vote is over.
+type ImpostorResult struct {
+	Impostor int    `json:"impostor"`
+	Word     string `json:"word"`
+	Caught   bool   `json:"caught"`
 }
 
 func validWords(words []string) bool {
@@ -36,92 +49,46 @@ func validWords(words []string) bool {
 	})
 }
 
-func (r *Room) phase() string {
-	if r.round == nil {
-		return phaseLobby
+func dealImpostor(playing []int, action Action) (Game, error) {
+	if !validWords(action.Words) || len(action.Deck) > maxDeckLength {
+		return nil, errBadRequest
 	}
-	return r.round.phase
-}
-
-// start deals one of the words to every connected player except a random impostor.
-func (r *Room) start(player *Player, deck string, words []string) error {
-	if !validWords(words) || len(deck) > maxNameLength {
-		return errBadRequest
+	if len(playing) < impostorPlayers {
+		return nil, errTooFewPlayers
 	}
-	if player != r.host() || (r.phase() != phaseLobby && r.phase() != phaseResult) {
-		return errNotAllowed
-	}
-	var playing []int
-	for _, connected := range r.connected() {
-		playing = append(playing, connected.id)
-	}
-	if len(playing) < minPlayers {
-		return errTooFewPlayers
-	}
-	r.rounds++
-	r.round = &Round{
-		phase:    phaseClues,
-		deck:     deck,
-		word:     words[rand.IntN(len(words))],
+	return &Impostor{
+		Table:    newTable(phaseClues, playing),
+		deck:     action.Deck,
+		word:     action.Words[rand.IntN(len(action.Words))],
 		impostor: playing[rand.IntN(len(playing))],
 		starter:  playing[rand.IntN(len(playing))],
-		playing:  playing,
-		votes:    map[int]int{},
-	}
-	return nil
+	}, nil
 }
 
-func (r *Room) openVote(player *Player) error {
-	if player != r.host() || r.phase() != phaseClues {
-		return errNotAllowed
-	}
-	r.round.phase = phaseVote
-	return nil
-}
+func (g *Impostor) name() string { return "impostor" }
 
-// vote records or changes a vote; the last missing vote ends the round.
-func (r *Room) vote(player *Player, target int) error {
-	if r.phase() != phaseVote || player.id == target ||
-		!slices.Contains(r.round.playing, player.id) || !slices.Contains(r.round.playing, target) {
-		return errNotAllowed
-	}
-	r.round.votes[player.id] = target
-	if len(r.round.votes) == len(r.round.playing) {
-		r.finish()
-	}
-	return nil
-}
+func (g *Impostor) talkPhase() string { return phaseClues }
 
-func (r *Room) closeVote(player *Player) error {
-	if player != r.host() || r.phase() != phaseVote {
-		return errNotAllowed
-	}
-	r.finish()
-	return nil
-}
+func (g *Impostor) act(*Player, Action, bool) error { return errBadRequest }
 
-func (r *Room) finish() {
-	r.round.phase = phaseResult
-	for _, player := range r.players {
-		if player.id == r.round.impostor && !r.round.caught() {
+func (g *Impostor) finish(room *Room) {
+	for _, player := range room.players {
+		if player.id == g.impostor && !g.votedOut(g.impostor) {
 			player.score += pointsForEscaping
 		}
-		if player.id != r.round.impostor && r.round.votes[player.id] == r.round.impostor {
+		if player.id != g.impostor && g.votes[player.id] == g.impostor {
 			player.score += pointsForCatching
 		}
 	}
 }
 
-// caught reports whether the impostor got more votes than anyone else.
-func (r *Round) caught() bool {
-	tally := map[int]int{}
-	for _, target := range r.votes {
-		tally[target]++
+func (g *Impostor) detail(player *Player) any {
+	detail := ImpostorDetail{Deck: g.deck, Impostor: player.id == g.impostor, Starter: g.starter}
+	if !detail.Impostor && slices.Contains(g.playing, player.id) {
+		detail.Word = g.word
 	}
-	for target, votes := range tally {
-		if target != r.impostor && votes >= tally[r.impostor] {
-			return false
-		}
+	if g.phase == phaseResult {
+		detail.Result = &ImpostorResult{Impostor: g.impostor, Word: g.word, Caught: g.votedOut(g.impostor)}
 	}
-	return tally[r.impostor] > 0
+	return detail
 }

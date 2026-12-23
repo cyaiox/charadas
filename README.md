@@ -13,6 +13,13 @@ game, and play:
   seconds and shrink to 3.
 - **Impostor**, everyone on their own phone, 3 to 12 people. Everyone sees the
   word except one person. Each player says one word as a clue, then all vote.
+- **Hombre lobo** (Werewolf), everyone on their own phone, 4 to 12 people. One
+  night, three minutes of talk, and one vote. At night everyone picks someone:
+  wolves scare a person so they see nothing, the seer learns if a person is a
+  wolf, and villagers learn if a person left home. Only wolves and the seer leave
+  home.
+
+The host can switch the room to another game without sharing the code again.
 
 Play at <https://charadas.fly.dev>. <https://cyaiox.github.io/charadas/> has
 Charadas too, and sends you to Fly.io for games with rooms.
@@ -50,11 +57,18 @@ The Go server in `server/` serves the site and keeps rooms in memory.
 - The host's phone offers ten words it has not seen, and the server picks one. The
   server has no word lists.
 - Joining with the name of a disconnected player takes back that seat and score.
+- To add a game with rooms, implement `Game` in the server and list it in `games`,
+  then add its module to `GAMES` in `room-screen.js`.
+- Hombre lobo has one wolf for 4 to 6 players, two for 7 to 9, and three from 10. In
+  simulations with wolves that adapt their lies, the village won 55 to 70% of the
+  rounds, so a win is worth 2 points to a wolf and 1 to a villager.
 
 | File                 | Purpose                                      |
 | -------------------- | -------------------------------------------- |
 | `server/room.go`     | Players, seats, and the host                 |
+| `server/game.go`     | What every game shares: dealing and the vote |
 | `server/impostor.go` | Rules and scores of Impostor                 |
+| `server/wolf.go`     | Rules and scores of Hombre lobo              |
 | `server/view.go`     | What each player's phone may know            |
 | `server/api.go`      | HTTP routes, live updates, and the QR code   |
 | `server/site.go`     | Static files, compressed when possible       |
@@ -78,7 +92,9 @@ The site is static HTML and ES modules in `public/`. Tailwind builds
 | `public/js/culture.js`       | Screens and turns of Cultura chupística             |
 | `public/js/topics.js`        | Its topics in every language                        |
 | `public/js/turns.js`         | Turn order, who is out, and the length of a turn    |
-| `public/js/room-screen.js`   | Screens of a room and of Impostor                   |
+| `public/js/room-screen.js`   | Screens of a room, shared by its games              |
+| `public/js/impostor.js`      | What a room shows for Impostor                      |
+| `public/js/wolf.js`          | What a room shows for Hombre lobo                   |
 | `public/js/rooms-api.js`     | Talks to the server                                 |
 | `public/js/decks.js`         | Decks: color, picture, and rule                     |
 | `public/js/decks/`           | Words of every deck, one file per language          |

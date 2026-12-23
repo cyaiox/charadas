@@ -78,22 +78,23 @@ func TestARoundOverHTTP(t *testing.T) {
 		status, _ := post(t, site.URL+"/api/rooms/"+g.code+"/actions", `{"token":"`+g.token+`",`+action+`}`)
 		return status
 	}
-	if status := act(guests[1], `"type":"start","deck":"food","words":["Taco"]`); status != http.StatusConflict {
+	if status := act(guests[1], `"type":"start","game":"impostor","deck":"food","words":["Taco"]`); status != http.StatusConflict {
 		t.Errorf("start by a guest: %d", status)
 	}
-	if status := act(guests[0], `"type":"start","deck":"food","words":["Taco"]`); status != http.StatusNoContent {
+	if status := act(guests[0], `"type":"start","game":"impostor","deck":"food","words":["Taco"]`); status != http.StatusNoContent {
 		t.Fatalf("start: %d", status)
 	}
 	impostors := 0
 	for _, g := range guests {
 		view := g.until(t, func(view View) bool { return view.Phase == phaseClues })
-		if view.Impostor {
+		secret := view.Detail.(map[string]any)
+		if secret["impostor"] == true {
 			impostors++
-			if view.Word != "" {
+			if secret["word"] != nil {
 				t.Error("the word reached the impostor's phone")
 			}
-		} else if view.Word != "Taco" {
-			t.Errorf("word %q", view.Word)
+		} else if secret["word"] != "Taco" {
+			t.Errorf("word %q", secret["word"])
 		}
 	}
 	if impostors != 1 {
@@ -106,7 +107,7 @@ func TestRequestsThatAreRefused(t *testing.T) {
 	t.Cleanup(site.Close)
 	_, seat := post(t, site.URL+"/api/rooms", `{"name":"Ana"}`)
 	room := site.URL + "/api/rooms/" + seat["code"]
-	manyWords := `{"token":"` + seat["token"] + `","type":"start","deck":"food","words":["` + strings.Repeat(`a","`, 60) + `a"]}`
+	manyWords := `{"token":"` + seat["token"] + `","type":"start","game":"impostor","deck":"food","words":["` + strings.Repeat(`a","`, 60) + `a"]}`
 	cases := []struct {
 		name, url, body string
 		status          int

@@ -20,6 +20,7 @@
   --color-yes: #3ddc84;
   --color-lilac: #cdb8ff;
   --color-aqua: #7fe3de;
+  --color-rose: #ff9ec4;
 
   --spacing-edge: max(
     1rem,
@@ -37,6 +38,7 @@
     background: var(--color-table);
     color: var(--color-ink);
     scrollbar-gutter: stable;
+    scroll-padding-bottom: 12rem;
     -webkit-tap-highlight-color: transparent;
   }
 

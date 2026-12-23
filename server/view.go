@@ -11,14 +11,12 @@ type View struct {
 	Host     int          `json:"host"`
 	Players  []PlayerView `json:"players"`
 	Playing  bool         `json:"playing"`
-	Deck     string       `json:"deck,omitempty"`
-	Word     string       `json:"word,omitempty"`
-	Impostor bool         `json:"impostor"`
-	Starter  int          `json:"starter,omitempty"`
+	Game     string       `json:"game,omitempty"`
 	Voted    int          `json:"voted"`
 	Voters   int          `json:"voters"`
 	YourVote int          `json:"yourVote,omitempty"`
-	Result   *ResultView  `json:"result,omitempty"`
+	Votes    Choices      `json:"votes,omitempty"`
+	Detail   any          `json:"detail,omitempty"`
 }
 
 // PlayerView is what everyone may know about a player.
@@ -30,18 +28,16 @@ type PlayerView struct {
 	Playing   bool   `json:"playing"`
 }
 
-// ResultView reveals the round once the vote is over.
-type ResultView struct {
-	Impostor int         `json:"impostor"`
-	Word     string      `json:"word"`
-	Caught   bool        `json:"caught"`
-	Votes    map[int]int `json:"votes"`
-}
-
 func (r *Room) view(player *Player) View {
 	view := View{Code: r.code, Phase: r.phase(), Round: r.rounds, You: player.id}
 	if host := r.host(); host != nil {
 		view.Host = host.id
+	}
+	table := &Table{}
+	if r.game != nil {
+		table = r.game.table()
+		view.Game = r.game.name()
+		view.Detail = r.game.detail(player)
 	}
 	for _, other := range r.players {
 		view.Players = append(view.Players, PlayerView{
@@ -49,29 +45,15 @@ func (r *Room) view(player *Player) View {
 			Name:      other.name,
 			Score:     other.score,
 			Connected: other.connected(),
-			Playing:   r.round != nil && slices.Contains(r.round.playing, other.id),
+			Playing:   slices.Contains(table.playing, other.id),
 		})
 	}
-	if r.round == nil {
-		return view
-	}
-	view.Playing = slices.Contains(r.round.playing, player.id)
-	view.Deck = r.round.deck
-	view.Starter = r.round.starter
-	view.Voted = len(r.round.votes)
-	view.Voters = len(r.round.playing)
-	view.YourVote = r.round.votes[player.id]
-	view.Impostor = player.id == r.round.impostor
-	if view.Playing && !view.Impostor {
-		view.Word = r.round.word
-	}
-	if r.round.phase == phaseResult {
-		view.Result = &ResultView{
-			Impostor: r.round.impostor,
-			Word:     r.round.word,
-			Caught:   r.round.caught(),
-			Votes:    r.round.votes,
-		}
+	view.Playing = slices.Contains(table.playing, player.id)
+	view.Voted = len(table.votes)
+	view.Voters = len(table.playing)
+	view.YourVote = table.votes[player.id]
+	if table.phase == phaseResult {
+		view.Votes = table.votes
 	}
 	return view
 }

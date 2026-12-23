@@ -9,7 +9,6 @@ import (
 )
 
 const (
-	minPlayers    = 3
 	maxPlayers    = 12
 	maxNameLength = 16
 )
@@ -46,7 +45,7 @@ func (p *Player) unwatch(watcher chan struct{}) { delete(p.watchers, watcher) }
 type Room struct {
 	code      string
 	players   []*Player
-	round     *Round
+	game      Game
 	rounds    int
 	lastTouch time.Time
 }

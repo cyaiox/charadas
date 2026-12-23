@@ -139,13 +139,7 @@ func (s *Server) check(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) act(w http.ResponseWriter, r *http.Request) {
-	var action struct {
-		Token  string
-		Type   string
-		Deck   string
-		Words  []string
-		Target int
-	}
+	var action Action
 	if err := read(w, r, &action); err != nil {
 		fail(w, err)
 		return
@@ -157,20 +151,7 @@ func (s *Server) act(w http.ResponseWriter, r *http.Request) {
 		fail(w, errRoomNotFound)
 		return
 	}
-	var err error
-	switch action.Type {
-	case "start":
-		err = room.start(player, action.Deck, action.Words)
-	case "openVote":
-		err = room.openVote(player)
-	case "vote":
-		err = room.vote(player, action.Target)
-	case "closeVote":
-		err = room.closeVote(player)
-	default:
-		err = errBadRequest
-	}
-	if err != nil {
+	if err := room.act(player, action); err != nil {
 		fail(w, err)
 		return
 	}
