@@ -27,8 +27,10 @@ test.each(LANGUAGES)("%s has every text the code asks for by name", (language) =
   const rules = readFileSync(new URL("../server/wolf.go", import.meta.url), "utf8");
   const clues = [...rules.matchAll(/\bclue\w+ += "(\w+)"/g)].map(([, clue]) => `clue-${clue}`);
   const roles = [...rules.matchAll(/\brole\w+ += "(\w+)"/g)].flatMap(([, role]) => [`role-${role}`, `you-${role}`, `night-${role}`]);
-  expect([clues.length, roles.length]).toEqual([7, 9]);
-  const used = [...direct, ...chosen, ...clues, ...roles, ...errors.map(([, key]) => `error-${key}`)];
+  const overshoot = readFileSync(new URL("../server/overshoot.go", import.meta.url), "utf8");
+  const moves = [...overshoot.matchAll(/\bmove\w+ += "(\w+)"/g)].map(([, move]) => `move-${move}`);
+  expect([clues.length, roles.length, moves.length]).toEqual([7, 9, 3]);
+  const used = [...direct, ...chosen, ...clues, ...roles, ...moves, ...errors.map(([, key]) => `error-${key}`)];
   expect(used.length).toBeGreaterThan(30);
   expect(used.filter((key) => !MESSAGES[language][key])).toEqual([]);
 });

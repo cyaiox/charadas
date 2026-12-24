@@ -56,13 +56,50 @@ function outcome({ detail, you }, { nameOf }) {
   return t(reveal.over ? "wentOver" : "held", { name: nameOf(captain) });
 }
 
-function bidStatus(view) {
+const isMyTurn = ({ detail, phase, you }) => phase === "bid" && detail.turn === you;
+
+function bidStatus(view, { nameOf }) {
   const role = roleOf(view);
+  const { captain } = view.detail;
   if (role === "late") return "";
   if (role === "about") return t("aboutYou");
-  if (!view.detail.captain) return t("firstNumber");
+  if (isMyTurn(view)) return captain ? t("raiseOrGetOff", { name: nameOf(captain) }) : t("sayFirstNumber");
+  if (!captain) return "";
   if (role === "captain") return t("youCommand");
   return t(role === "off" ? "youGotOff" : "youAreAboard");
+}
+
+function turnTitle(view, { nameOf }) {
+  const { turn, lastLap } = view.detail;
+  if (view.phase !== "bid") return "";
+  if (isMyTurn(view)) return t(lastLap ? "yourLastTurn" : "yourTurn");
+  return t(lastLap ? "lastTurnOf" : "turnOf", { name: nameOf(turn) });
+}
+
+function lastMove({ detail: { last, bid } }, { nameOf }) {
+  return last ? t(`move-${last.kind}`, { name: nameOf(last.player), number: digits(bid) }) : "";
+}
+
+function seatState(id, { turn, captain, off }) {
+  if (id === turn) return "now";
+  if (id === captain) return "captain";
+  return off.includes(id) ? "off" : "";
+}
+
+function turnSeat(id, { detail, you }, { nameOf }) {
+  const seat = byId("turn-seat").content.cloneNode(true).firstElementChild;
+  const [who, state] = seat.children;
+  seat.dataset.state = seatState(id, detail);
+  who.textContent = id === you ? t("you", { name: nameOf(id) }) : nameOf(id);
+  state.textContent = seat.dataset.state ? `, ${t(`seat-${seat.dataset.state}`)}` : "";
+  return seat;
+}
+
+function drawTurn(view, names) {
+  byId("room").dataset.turn = isMyTurn(view) ? "mine" : "";
+  byId("turn-title").textContent = turnTitle(view, names);
+  byId("last-move").textContent = lastMove(view, names);
+  byId("turn-order").replaceChildren(...view.detail.order.map((id) => turnSeat(id, view, names)));
 }
 
 async function say(send, action) {
@@ -76,7 +113,7 @@ async function say(send, action) {
 function drawControls(view) {
   const { detail, phase } = view;
   const isSecret = phase === "secrets";
-  const canRaise = phase === "bid" && roleOf(view) === "aboard";
+  const canRaise = isMyTurn(view);
   const canGetOff = canRaise && detail.captain > 0;
   row.hidden = !(isSecret ? isWriting(view) : canRaise);
   input.placeholder = t(isSecret ? "yourAnswer" : "yourNumber");
@@ -93,15 +130,14 @@ function drawControls(view) {
   });
 }
 
-function drawBalloon({ detail }, { nameOf, listed }) {
-  const { captain, bid, bids, off, reveal } = detail;
+function drawBalloon({ detail }, { nameOf }) {
+  const { captain, bid, bids, reveal } = detail;
   const number = captain ? digits(bid) : "?";
   balloon.style.setProperty("--air", Math.min(bids, MOST_AIR));
   balloon.style.setProperty("--digits", number.length);
   balloon.toggleAttribute("data-burst", Boolean(reveal?.over));
   byId("balloon-number").textContent = number;
   byId("balloon-name").textContent = captain ? nameOf(captain) : "";
-  byId("got-off").textContent = off.length > 0 ? t(off.length === 1 ? "gotOffOne" : "gotOffMany", { names: listed(off) }) : "";
 }
 
 function coinRow({ id, name }, { detail: { reveal, coins: purse }, you }) {
@@ -123,7 +159,7 @@ function drawAnswer(view) {
   byId("coin-rows").replaceChildren(...richest.map((player) => coinRow(player, view)));
 }
 
-/** Eight numbers to approach without going over, as a room shows them. */
+/** Numbers to approach without going over, one person at a time, as a room shows them. */
 export const overshoot = {
   image: "balloon",
   minPlayers: 3,
@@ -141,7 +177,7 @@ export const overshoot = {
     return phase === "reveal" ? fill(detail.question, nameOf(detail.about)) : "";
   },
   status(view, names) {
-    if (view.phase === "bid") return bidStatus(view);
+    if (view.phase === "bid") return bidStatus(view, names);
     if (view.phase === "reveal") return names.isHost ? "" : t("waitForNext", { host: names.host });
     return t(isWriting(view) ? "secretHelp" : "waitForSecrets", { names: names.listed(view.detail.writing) });
   },
@@ -149,7 +185,7 @@ export const overshoot = {
     if (phase === "result") return;
     if (phase !== "reveal") {
       setClock = runClock(byId("day-clock"), signal, (left) => {
-        if (left > 0 && left <= LAST_SECONDS) playCue("tick");
+        if (left > 0 && left <= LAST_SECONDS && !row.hidden) playCue("tick");
       });
     }
     byId("answer-card").onanimationstart = () => playCue(balloon.hasAttribute("data-burst") ? "burst" : "correct");
@@ -167,12 +203,17 @@ export const overshoot = {
     const { detail, phase } = view;
     if (phase === "result") return;
     if (phase !== "reveal") setClock(detail.millisLeft);
-    if (detail.number !== shown.number) form.reset();
-    if (detail.number === shown.number && detail.bids > shown.bids) playCue("raise");
-    shown = { number: detail.number, bids: detail.bids };
+    const isMine = isMyTurn(view);
+    if (isMine && !shown.isMine) {
+      playCue("turn");
+      scrollTo(0, 0);
+    } else if (detail.number === shown.number && detail.bids > shown.bids) playCue("raise");
+    if (!isMine && shown.isMine) form.reset();
+    shown = { number: detail.number, bids: detail.bids, isMine };
     byId("progress").textContent = detail.number ? t("progress", { number: detail.number, total: detail.total }) : "";
     drawControls(view);
     drawBalloon(view, names);
+    drawTurn(view, names);
     if (phase === "reveal") drawAnswer(view);
   },
   result({ detail }, { listed }) {

@@ -251,6 +251,7 @@
   .bidding {
     display: grid;
     grid-template:
+      "turn turn"
       "balloon quick"
       "number number"
       "off off"
@@ -261,9 +262,18 @@
 
     &:has(#quick-raises[hidden]) {
       grid-template-areas:
+        "turn turn"
         "balloon balloon"
         "number number"
         "off off"
+        "list list";
+    }
+
+    &:has(#number-row[hidden]) {
+      --balloon-height: 21svh;
+      grid-template-areas:
+        "turn turn"
+        "balloon balloon"
         "list list";
     }
 
@@ -274,6 +284,7 @@
     @variant short {
       --balloon-height: 38svh;
       grid-template:
+        "balloon quick turn"
         "balloon quick number"
         "balloon quick off"
         "list list list"
@@ -282,15 +293,17 @@
 
       &:has(#quick-raises[hidden]) {
         grid-template-areas:
+          "balloon turn turn"
           "balloon number number"
           "balloon off off"
           "list list list";
       }
 
       &:has(#number-row[hidden]) {
+        --balloon-height: 38svh;
         grid-template-areas:
-          "balloon balloon balloon"
-          "list list list";
+          "balloon turn turn"
+          "balloon list list";
       }
 
       #room[data-phase="secrets"] & {
@@ -304,6 +317,22 @@
         grid-template: "balloon quick" / 1fr 1fr;
       }
     }
+  }
+
+  .turn-seat {
+    @apply rounded-full border-2 border-ink bg-paper px-3 py-0.5 leading-snug font-semibold wrap-anywhere;
+  }
+
+  .turn-seat[data-state="now"] {
+    @apply bg-ink text-paper;
+  }
+
+  .turn-seat[data-state="captain"] {
+    @apply bg-rose;
+  }
+
+  .turn-seat[data-state="off"] {
+    @apply border-dashed bg-transparent line-through decoration-2;
   }
 
   #answer {

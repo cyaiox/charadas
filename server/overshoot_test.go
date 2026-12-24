@@ -64,6 +64,15 @@ func (q quiz) subjects() []*Player {
 
 func (q quiz) ring() { q.room.ring(time.Now().Add(time.Hour)) }
 
+func (q quiz) speaker() *Player { return q.room.players[q.game.speaker()-1] }
+
+// end lets the time run out until the answer appears.
+func (q quiz) end() {
+	for q.room.phase() == phaseBid {
+		q.ring()
+	}
+}
+
 // asking starts a game where every question is trivia with the answer 100.
 func asking(t *testing.T, count int) quiz {
 	t.Helper()
@@ -73,8 +82,9 @@ func asking(t *testing.T, count int) quiz {
 }
 
 func TestHalfOfTheQuestionsAreAboutPeople(t *testing.T) {
-	for count, about := range map[int]int{3: 3, 4: 4, 5: 4, 12: 4} {
+	for count, want := range map[int]struct{ about, total int }{3: {3, 8}, 4: {4, 8}, 6: {4, 8}, 7: {3, 6}, 12: {3, 6}} {
 		q := newQuiz(t, count)
+		about, total := want.about, want.total
 		subjects := q.subjects()
 		if len(subjects) != about {
 			t.Fatalf("%d players: %d secrets, want %d", count, len(subjects), about)
@@ -89,7 +99,7 @@ func TestHalfOfTheQuestionsAreAboutPeople(t *testing.T) {
 		for _, round := range q.game.rounds {
 			asked[round.about]++
 		}
-		if q.room.phase() != phaseBid || len(q.game.rounds) != 8 || asked[0] != 8-about || len(asked) != about+1 {
+		if q.room.phase() != phaseBid || len(q.game.rounds) != total || q.detail(subjects[0]).Total != total || asked[0] != total-about || len(asked) != about+1 {
 			t.Errorf("%d players: phase %q, questions about %v", count, q.room.phase(), asked)
 		}
 	}
@@ -118,7 +128,7 @@ func TestSecretsNeverReachAnotherPhone(t *testing.T) {
 		q.do(t, subject, "secret", secretAnswer)
 	}
 	for q.game.rounds[q.game.current].about == 0 {
-		q.ring()
+		q.end()
 		q.do(t, q.room.host(), "next", 0)
 	}
 	about := q.game.rounds[q.game.current].about
@@ -142,6 +152,9 @@ func TestSecretsNeverReachAnotherPhone(t *testing.T) {
 func TestSwappingAQuestionBeforeAnsweringIt(t *testing.T) {
 	q := newQuiz(t, 3)
 	subject := q.subjects()[0]
+	if view, _ := json.Marshal(q.detail(subject)); strings.Contains(string(view), "null") {
+		t.Errorf("phones expect lists before the first question: %s", view)
+	}
 	seen := map[string]bool{q.detail(subject).Secret.Question: true}
 	for range 4 {
 		q.do(t, subject, "swap", 0)
@@ -166,37 +179,70 @@ func TestSwappingAQuestionBeforeAnsweringIt(t *testing.T) {
 	}
 }
 
-func TestAHigherNumberTakesCommand(t *testing.T) {
+func TestOnePersonSpeaksAtATime(t *testing.T) {
 	q := asking(t, 4)
-	ana, beto, caro := q.room.players[0], q.room.players[1], q.room.players[2]
+	ana, beto, caro, dani := q.room.players[0], q.room.players[1], q.room.players[2], q.room.players[3]
+	if view := q.detail(dani); view.Turn != ana.id || !slices.Equal(view.Order, []int{1, 2, 3, 4}) || view.Last != nil {
+		t.Fatalf("at the start: %+v", view)
+	}
 	if err := q.try(ana, "getOff", 0); !errors.Is(err, errNotAllowed) {
 		t.Errorf("getting off before the first number: %v", err)
 	}
 	q.do(t, ana, "bid", 0)
-	q.do(t, beto, "bid", 50)
-	if view := q.detail(caro); view.Captain != beto.id || view.Bid != 50 || view.Bids != 2 {
-		t.Errorf("captain %d with %d after %d numbers", view.Captain, view.Bid, view.Bids)
-	}
-	for _, refused := range []struct {
-		player *Player
-		number int
-		reason error
-	}{{caro, 50, errTooLow}, {caro, 49, errTooLow}, {caro, -1, errTooLow}, {caro, maxNumber + 1, errBadRequest}, {beto, 60, errNotAllowed}} {
-		if err := q.try(refused.player, "bid", refused.number); !errors.Is(err, refused.reason) {
-			t.Errorf("%s says %d: %v, want %v", refused.player.name, refused.number, err, refused.reason)
+	for _, waiting := range []*Player{ana, caro, dani} {
+		for _, kind := range []string{"bid", "getOff"} {
+			if err := q.try(waiting, kind, 80); !errors.Is(err, errNotAllowed) {
+				t.Errorf("%s by %s out of turn: %v", kind, waiting.name, err)
+			}
 		}
+	}
+	for number, reason := range map[int]error{0: errTooLow, -1: errTooLow, maxNumber + 1: errBadRequest} {
+		if err := q.try(beto, "bid", number); !errors.Is(err, reason) {
+			t.Errorf("%d after 0: %v, want %v", number, err, reason)
+		}
+	}
+	q.do(t, beto, "bid", 50)
+	if view := q.detail(ana); view.Captain != beto.id || view.Bid != 50 || view.Bids != 2 || view.Turn != caro.id || *view.Last != (Move{beto.id, moveRaised}) {
+		t.Errorf("after a raise: %+v, last %v", view, view.Last)
 	}
 	q.do(t, caro, "getOff", 0)
-	for _, kind := range []string{"bid", "getOff"} {
-		if err := q.try(caro, kind, 80); !errors.Is(err, errNotAllowed) {
-			t.Errorf("%s after getting off: %v", kind, err)
+	if view := q.detail(ana); view.Captain != beto.id || !slices.Equal(view.Off, []int{caro.id}) || view.Turn != dani.id || *view.Last != (Move{caro.id, moveGotOff}) {
+		t.Errorf("after getting off: %+v, last %v", view, view.Last)
+	}
+	q.ring()
+	if view := q.detail(ana); !slices.Equal(view.Off, []int{caro.id, dani.id}) || view.Turn != ana.id || *view.Last != (Move{dani.id, moveRanOut}) {
+		t.Errorf("after running out of time: %+v, last %v", view, view.Last)
+	}
+	q.do(t, ana, "bid", 60)
+	q.do(t, beto, "bid", 70)
+	if view := q.detail(caro); view.Turn != ana.id {
+		t.Errorf("the turn went to %d, who had got off", view.Turn)
+	}
+}
+
+func TestTheAnswerComesAfterTheLastRound(t *testing.T) {
+	for count, rounds := range map[int]int{3: 3, 4: 3, 5: 2, 12: 2} {
+		q := asking(t, count)
+		for number := range count * rounds {
+			if last := number >= count*(rounds-1); q.room.phase() != phaseBid || q.detail(q.speaker()).LastLap != last {
+				t.Fatalf("%d players, turn %d: phase %q, last lap %v", count, number+1, q.room.phase(), !last)
+			}
+			q.do(t, q.speaker(), "bid", number)
+		}
+		if view := q.detail(q.room.host()); q.room.phase() != phaseReveal || view.Captain != count || view.Turn != 0 {
+			t.Errorf("%d players: phase %q, captain %d, turn %d", count, q.room.phase(), view.Captain, view.Turn)
 		}
 	}
-	if err := q.try(beto, "getOff", 0); !errors.Is(err, errNotAllowed) {
-		t.Errorf("the captain got off: %v", err)
-	}
-	if view := q.detail(ana); !slices.Equal(view.Off, []int{caro.id}) || view.Captain != beto.id {
-		t.Errorf("off %v, captain %d", view.Off, view.Captain)
+}
+
+func TestADifferentPersonStartsEachQuestion(t *testing.T) {
+	q := asking(t, 3)
+	for number := range 8 {
+		if first := q.speaker().id; first != number%3+1 {
+			t.Errorf("question %d starts with %d", number+1, first)
+		}
+		q.end()
+		q.do(t, q.room.host(), "next", 0)
 	}
 }
 
@@ -210,34 +256,44 @@ func TestSomeoneWhoJoinsLateOnlyWatches(t *testing.T) {
 			t.Errorf("%s by a late player: %v", kind, err)
 		}
 	}
-	if view := q.detail(late); view.Bid != 5 || view.Secret != nil {
+	if view := q.detail(late); view.Bid != 5 || view.Secret != nil || slices.Contains(view.Order, late.id) {
 		t.Errorf("a late player sees %+v", view)
 	}
 }
 
-func TestEveryNumberLeavesLessTimeForTheNext(t *testing.T) {
+func TestTimeForEachTurn(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		q := asking(t, 3)
-		left := func() time.Duration { return time.Until(q.room.deadline()) }
-		if left() != 20*time.Second {
-			t.Errorf("%v for the first number", left())
-		}
-		for index, seconds := range []int{10, 9, 8, 7, 6, 5, 4, 4} {
-			q.do(t, q.room.players[index%2], "bid", index)
-			if left() != time.Duration(seconds)*time.Second {
-				t.Errorf("%v after number %d, want %d s", left(), index+1, seconds)
+		ana, beto, caro := q.room.players[0], q.room.players[1], q.room.players[2]
+		expect := func(moment string, player *Player, seconds int) {
+			t.Helper()
+			if left := time.Until(q.room.deadline()); q.speaker() != player || left != time.Duration(seconds)*time.Second {
+				t.Errorf("%s: %v for %s, want %d s for %s", moment, left, q.speaker().name, seconds, player.name)
 			}
-			time.Sleep(time.Second)
 		}
-		before := q.room.deadline()
-		q.do(t, q.room.players[2], "getOff", 0)
-		if q.room.deadline() != before {
-			t.Error("getting off changed the clock")
+		timeout := func() {
+			time.Sleep(time.Until(q.room.deadline()))
+			if !q.room.ring(time.Now()) {
+				t.Error("the turn did not end")
+			}
 		}
-		time.Sleep(left())
-		if !q.room.ring(time.Now()) || q.room.phase() != phaseReveal || !q.room.deadline().IsZero() {
-			t.Errorf("phase %q when the time is up, deadline %v", q.room.phase(), q.room.deadline())
+		expect("the first number", ana, 20)
+		time.Sleep(time.Second)
+		q.do(t, ana, "bid", 1)
+		expect("after a number", beto, 15)
+		timeout()
+		expect("after someone ran out of time", caro, 15)
+		q.do(t, caro, "bid", 2)
+		q.do(t, ana, "getOff", 0)
+		if q.room.phase() != phaseReveal || !q.room.deadline().IsZero() {
+			t.Errorf("phase %q, deadline %v", q.room.phase(), q.room.deadline())
 		}
+		q.do(t, ana, "next", 0)
+		expect("someone who slept through their last turn", beto, 5)
+		q.do(t, beto, "bid", 1)
+		q.do(t, caro, "bid", 2)
+		q.do(t, ana, "bid", 3)
+		expect("the same person, awake again", beto, 15)
 	})
 }
 
@@ -248,13 +304,18 @@ func TestCoins(t *testing.T) {
 		captain, aboard, off int
 	}{{99, false, 4, 2, 0}, {100, false, 4, 2, 0}, {101, true, -2, -2, 2}} {
 		q := asking(t, 3)
-		captain, aboard, off := q.room.players[0], q.room.players[1], q.room.players[2]
-		q.do(t, captain, "bid", test.bid)
+		off, aboard, captain := q.room.players[0], q.room.players[1], q.room.players[2]
+		q.do(t, off, "bid", 1)
+		q.do(t, aboard, "bid", 2)
+		q.do(t, captain, "bid", 3)
 		q.do(t, off, "getOff", 0)
+		q.do(t, aboard, "bid", 4)
+		q.do(t, captain, "bid", 5)
+		q.do(t, aboard, "bid", 6)
 		if q.detail(aboard).Reveal != nil {
 			t.Fatal("the answer is visible while people are deciding")
 		}
-		q.ring()
+		q.do(t, captain, "bid", test.bid)
 		want := map[int]int{captain.id: test.captain, aboard.id: test.aboard, off.id: test.off}
 		view := q.detail(aboard)
 		if view.Reveal.Answer != 100 || view.Reveal.Over != test.over || !maps.Equal(view.Reveal.Changes, want) || !maps.Equal(view.Coins, want) {
@@ -266,20 +327,23 @@ func TestCoins(t *testing.T) {
 	}
 }
 
-func TestThePersonAskedAboutNeitherWinsNorLoses(t *testing.T) {
+func TestThePersonAskedAboutNeitherPlaysNorScores(t *testing.T) {
 	q := newQuiz(t, 3)
 	for _, subject := range q.subjects() {
 		q.do(t, subject, "secret", 10)
 	}
 	for q.game.rounds[q.game.current].about == 0 {
-		q.ring()
+		q.end()
 		q.do(t, q.room.host(), "next", 0)
 	}
-	about := q.game.rounds[q.game.current].about
-	captain := q.room.players[about%3]
+	before := maps.Clone(q.game.coins)
+	about, captain := q.game.rounds[q.game.current].about, q.speaker()
+	if order := q.detail(captain).Order; len(order) != 2 || slices.Contains(order, about) {
+		t.Errorf("order %v, about %d", order, about)
+	}
 	q.do(t, captain, "bid", 11)
-	q.ring()
-	if changes := q.detail(captain).Reveal.Changes; changes[about] != 0 || changes[captain.id] != -2 || len(changes) != 3 {
+	q.end()
+	if changes := q.detail(captain).Reveal.Changes; changes[about] != 0 || changes[captain.id] != -2 || len(changes) != 3 || q.game.coins[about] != before[about] {
 		t.Errorf("changes %v, about %d, captain %d", changes, about, captain.id)
 	}
 }
@@ -297,8 +361,24 @@ func TestTheAnswerComesAtOnceWhenTheCaptainIsAlone(t *testing.T) {
 	}
 }
 
+func TestTheLastOneAwakeMayStillSayANumber(t *testing.T) {
+	q := asking(t, 3)
+	q.ring()
+	q.ring()
+	caro := q.room.players[2]
+	q.do(t, caro, "bid", 7)
+	if view := q.detail(caro); q.room.phase() != phaseReveal || view.Captain != caro.id || view.Coins[caro.id] != 4 {
+		t.Errorf("phase %q, %+v", q.room.phase(), view)
+	}
+}
+
 func TestAQuestionNobodyAnswers(t *testing.T) {
 	q := asking(t, 3)
+	q.ring()
+	q.ring()
+	if q.room.phase() != phaseBid {
+		t.Fatalf("phase %q before the third person had a turn", q.room.phase())
+	}
 	q.ring()
 	view := q.detail(q.room.players[0])
 	if q.room.phase() != phaseReveal || view.Captain != 0 || view.Reveal.Over || view.Coins[1] != 0 {
@@ -314,18 +394,23 @@ func TestTheRichestWinAfterEightQuestions(t *testing.T) {
 			t.Fatalf("question %d of %d, want %d of 8", view.Number, view.Total, number)
 		}
 		captain := []*Player{ana, beto}[number%2]
-		q.do(t, captain, "bid", 5)
 		if err := q.try(ana, "next", 0); !errors.Is(err, errNotAllowed) {
 			t.Fatalf("next question before the answer: %v", err)
 		}
-		q.ring()
+		for q.room.phase() == phaseBid {
+			if q.speaker() == captain {
+				q.do(t, captain, "bid", 5)
+			} else {
+				q.ring()
+			}
+		}
 		if err := q.try(beto, "next", 0); !errors.Is(err, errNotAllowed) {
 			t.Fatalf("next question by a guest: %v", err)
 		}
 		q.do(t, ana, "next", 0)
 	}
 	view := q.detail(caro)
-	if q.room.phase() != phaseResult || !slices.Equal(view.Winners, []int{ana.id, beto.id}) || view.Coins[caro.id] != 16 {
+	if q.room.phase() != phaseResult || !slices.Equal(view.Winners, []int{ana.id, beto.id}) || !maps.Equal(view.Coins, map[int]int{ana.id: 16, beto.id: 16, caro.id: 0}) {
 		t.Errorf("phase %q, winners %v, coins %v", q.room.phase(), view.Winners, view.Coins)
 	}
 	if ana.score != 2 || beto.score != 2 || caro.score != 0 {
@@ -388,11 +473,7 @@ func TestOvershootOverHTTP(t *testing.T) {
 		act(g, `"type":"secret","number":7`)
 	}
 	detail := guests[1].until(t, func(view View) bool { return view.Phase == phaseBid }).Detail.(map[string]any)
-	bidder := guests[0]
-	if detail["about"] == 1.0 {
-		bidder = guests[1]
-	}
-	act(bidder, `"type":"bid","number":6`)
+	act(guests[int(detail["turn"].(float64))-1], `"type":"bid","number":6`)
 	detail = guests[2].until(t, func(view View) bool {
 		return view.Phase == phaseBid && view.Detail.(map[string]any)["captain"] != 0.0
 	}).Detail.(map[string]any)

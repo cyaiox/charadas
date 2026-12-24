@@ -24,10 +24,12 @@ game, and play:
   Teammates see each other's targets, and all ships fire together after 20 seconds,
   or 3 seconds after the last one aims. The first team to sink the enemy fleet wins.
 - **¡Te pasaste!** (Too Far!), everyone on their own phone, 3 to 12 people. Eight
-  questions with a number for an answer, half of them about the people playing.
-  Say a higher number than the last one to take command, or get off if you think
-  it went too far. If the number held, its owner wins 4 coins and everyone aboard
-  wins 2. If it went over, everyone aboard loses 2 and those who got off win 2.
+  questions with a number for an answer, or six from 7 people, half of them about the
+  people playing. One person at a time says a higher number or gets off, and only
+  their phone has buttons. The answer appears after three rounds of turns, or two when
+  more than 4 people take turns. If the last number held, its owner wins 4 coins and
+  everyone aboard wins 2. If it went over, everyone aboard loses 2 and those who got
+  off win 2.
 
 The host can switch the room to another game without sharing the code again.
 
@@ -78,11 +80,10 @@ The Go server in `server/` serves the site and keeps rooms in memory.
   took about 10 rounds with 4 ships and 7 with 6.
 - In ¡Te pasaste! up to four players first write a secret answer about themselves, in
   45 seconds; trivia replaces the ones that never come. The first number has 20
-  seconds, and each one after it has a second less, from 10 down to 4. Getting off
-  is final, because numbers only go up. In simulations where players learn from
-  past rounds, the last number went over in about half the questions, and always
-  getting off paid less than playing. The host's phone sends the questions with
-  their answers, and the server only shows an answer at the reveal.
+  seconds and every other turn has 15. Anyone who runs out of time gets off, and has
+  only 5 seconds in their next turn, so a phone left on the table doesn't slow the
+  game down. In simulations where players learn from each round, the last number went
+  over in 20 to 45% of them, and always getting off won less than playing.
 - A game with a clock implements `Clocked`. The server ends the turn when the time is
   up, even if every phone is asleep.
 
