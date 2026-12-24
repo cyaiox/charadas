@@ -38,7 +38,7 @@ function putHubBehindInvitation() {
 window.addEventListener("popstate", showCurrent);
 byId("open-charades").onclick = () => open({ screen: "charades" });
 byId("open-culture").onclick = () => open({ screen: "culture" });
-for (const game of ["impostor", "wolf", "naval", "overshoot"]) {
+for (const game of ["impostor", "wolf", "naval", "overshoot", "drawings"]) {
   byId(`open-${game}`).onclick = () => open({ screen: "room", mode: "create", game });
 }
 byId("open-code").onclick = () => open({ screen: "room", mode: "enter" });

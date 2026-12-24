@@ -31,6 +31,12 @@ game, and play:
   everyone aboard wins 2. If it went over, everyone aboard loses 2 and those who got
   off win 2.
 
+- **Dibujo descompuesto** (Broken Drawings), everyone on their own phone, 2 to 12
+  people, without talking. Everyone draws a secret word in 60 seconds, the next person
+  writes what they see in 30, the next one draws that, and so on. At the end every
+  phone shows how each word changed. A drawing that was understood gives a point to
+  whoever drew it and another to whoever guessed it.
+
 The host can switch the room to another game without sharing the code again.
 
 Play at <https://charadas.fly.dev>. <https://cyaiox.github.io/charadas/> has
@@ -83,7 +89,17 @@ The Go server in `server/` serves the site and keeps rooms in memory.
   seconds and every other turn has 15. Anyone who runs out of time gets off, and has
   only 5 seconds in their next turn, so a phone left on the table doesn't slow the
   game down. In simulations where players learn from each round, the last number went
-  over in 20 to 45% of them, and always getting off won less than playing.
+  over in 20 to 45% of them, and always getting off won less than playing. The
+  host's phone sends the questions with their answers, and the server only shows an
+  answer at the reveal.
+- In Dibujo descompuesto every word passes through an even number of people, six at
+  most, so the last page is always a guess and nobody sees the same word twice. When
+  the time is up the phones send what they have, and the server waits 3 seconds for
+  it. A missing page stays empty, and the next step doesn't wait for whoever missed
+  it. A drawing is a list of strokes, and phones drop the points that don't change its
+  shape before sending it.
+- A guess counts as understood if it has every word the artist was told to draw,
+  ignoring accents, articles, and plurals.
 - A game with a clock implements `Clocked`. The server ends the turn when the time is
   up, even if every phone is asleep.
 
@@ -95,6 +111,7 @@ The Go server in `server/` serves the site and keeps rooms in memory.
 | `server/wolf.go`      | Rules and scores of Hombre lobo              |
 | `server/naval.go`     | Rules and scores of Batalla naval            |
 | `server/overshoot.go` | Rules and scores of ¡Te pasaste!             |
+| `server/drawings.go`  | Rules and scores of Dibujo descompuesto      |
 | `server/view.go`      | What each player's phone may know            |
 | `server/api.go`       | HTTP routes, live updates, and the QR code   |
 | `server/site.go`      | Static files, compressed when possible       |
@@ -124,6 +141,9 @@ The site is static HTML and ES modules in `public/`. Tailwind builds
 | `public/js/naval.js`         | What a room shows for Batalla naval                 |
 | `public/js/sea.js`           | What each cell of the sea shows                     |
 | `public/js/overshoot.js`     | What a room shows for ¡Te pasaste!                  |
+| `public/js/drawings.js`      | What a room shows for Dibujo descompuesto           |
+| `public/js/sketchpad.js`     | Draws with a finger, and shows drawings             |
+| `public/js/strokes.js`       | Paper size, pens, and lighter strokes               |
 | `public/js/questions.js`     | Its questions in every language                     |
 | `public/js/raises.js`        | Numbers to say with one tap, and reading typed ones |
 | `public/js/clock.js`         | Countdown of a turn in a room                       |

@@ -20,6 +20,8 @@ type Action struct {
 	Words    []string
 	Trivia   []Question
 	Personal []string
+	Drawing  []Stroke
+	Text     string
 	Target   int
 	Number   int
 }
@@ -41,6 +43,7 @@ type Clocked interface {
 }
 
 var games = map[string]func(playing []int, action Action) (Game, error){
+	"drawings":  dealDrawings,
 	"impostor":  dealImpostor,
 	"naval":     dealNaval,
 	"overshoot": dealOvershoot,

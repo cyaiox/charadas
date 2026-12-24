@@ -19,6 +19,7 @@ function deal() {
 export const impostor = {
   image: "disguised",
   minPlayers: 3,
+  usesDeck: true,
   hostStep: { clues: "openVote" },
   voteTitle: "voteTitle",
   deal,

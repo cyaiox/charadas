@@ -16,7 +16,7 @@ const (
 	codeLetters   = "BCDFGHJKLMNPQRSTVWXZ"
 	codeLength    = 4
 	maxRooms      = 500
-	maxBodyBytes  = 8 << 10
+	maxBodyBytes  = 48 << 10
 	roomLifetime  = 30 * time.Minute
 	heartbeatTime = 20 * time.Second
 	qrMargin      = 2

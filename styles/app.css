@@ -319,6 +319,29 @@
     }
   }
 
+  .sheet-frame {
+    position: relative;
+    width: min(100%, 100svh - 18.5rem);
+    margin-inline: auto;
+
+    @variant short {
+      width: calc(100svh - 11.5rem);
+    }
+  }
+
+  .sheet {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 1.5rem;
+    background: var(--color-paper);
+    user-select: none;
+  }
+
+  .sheet-frame .sheet {
+    touch-action: none;
+  }
+
   .turn-seat {
     @apply rounded-full border-2 border-ink bg-paper px-3 py-0.5 leading-snug font-semibold wrap-anywhere;
   }
@@ -481,6 +504,21 @@
 
   #room[data-phase="reveal"] .balloon[data-burst] {
     animation: vanish 1ms forwards;
+  }
+}
+
+#room:is([data-phase="draw"], [data-phase="guess"]) #drawings {
+  @variant short {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 1.25rem;
+    align-items: center;
+  }
+}
+
+#sheet-frame {
+  @variant short {
+    grid-area: 1 / 1;
   }
 }
 

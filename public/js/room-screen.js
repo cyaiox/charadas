@@ -1,4 +1,5 @@
 import { unlockSound } from "./cues.js";
+import { drawings, setUpPens } from "./drawings.js";
 import { t } from "./i18n.js";
 import { impostor, impostorDecks } from "./impostor.js";
 import { naval } from "./naval.js";
@@ -12,7 +13,7 @@ import { wolf } from "./wolf.js";
 const SEAT_KEY = "charadas-seat";
 const NAME_KEY = "charadas-name";
 const ROOMS_SITE = "https://charadas.fly.dev/";
-const GAMES = { impostor, wolf, naval, overshoot };
+const GAMES = { impostor, wolf, naval, overshoot, drawings };
 const CAN_START = ["lobby", "result"];
 
 const room = byId("room");
@@ -231,12 +232,14 @@ function renderHostPanel() {
   action.textContent = t(step === "start" && view.phase === "result" ? "again" : step);
   action.disabled = step === "start" && missingPlayers() > 0;
   action.dataset.quiet = ["endNight", "closeVote"].includes(step);
-  byId("room-deck-field").hidden = chosenGame() !== "impostor";
+  byId("room-deck-field").hidden = !GAMES[chosenGame()].usesDeck;
   byId("room-status").textContent = status();
 }
 
+const momentOf = ({ round, phase, detail }) => [round, phase, detail?.step].join();
+
 function render(newView) {
-  const isNewPhase = view?.phase !== newView.phase || view?.round !== newView.round;
+  const isNewPhase = !view || momentOf(view) !== momentOf(newView);
   view = newView;
   room.dataset.host = isHost();
   if (isNewPhase) enterPhase();
@@ -275,6 +278,7 @@ function translatedOption(value, key) {
 }
 
 export function setUpRooms() {
+  setUpPens();
   byId("join-form").onsubmit = join;
   byId("room-action").onclick = takeHostStep;
   byId("room-share").onclick = shareRoom;
