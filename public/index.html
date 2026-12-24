@@ -242,7 +242,7 @@
               <span data-t="share"></span>
             </button>
             <p id="progress" class="hidden text-lg font-medium group-data-[game=drawings]/room:group-data-[stage=talk]/room:block group-data-[phase=bid]/room:block group-data-[phase=reveal]/room:block"></p>
-            <p id="day-clock" role="timer" class="text-5xl leading-none font-bold tabular-nums hidden group-data-[phase=draw]/room:block group-data-[phase=guess]/room:block group-data-[phase=aim]/room:block group-data-[phase=bid]/room:block group-data-[phase=day]/room:block group-data-[phase=secrets]/room:block"></p>
+            <p id="day-clock" role="timer" class="text-5xl leading-none font-bold tabular-nums hidden group-data-[phase=write]/room:block group-data-[phase=draw]/room:block group-data-[phase=guess]/room:block group-data-[phase=aim]/room:block group-data-[phase=bid]/room:block group-data-[phase=day]/room:block group-data-[phase=secrets]/room:block"></p>
           </div>
 
           <img id="result-image" class="hidden size-20 self-center group-data-[stage=result]/room:block" width="256" height="256" alt="">
@@ -357,10 +357,16 @@
             <form id="guess-form" class="flex gap-3">
               <label class="min-w-0 flex-1">
                 <span class="sr-only" data-t="yourGuess"></span>
-                <input id="guess-input" class="block min-h-14 w-full rounded-2xl border-2 border-ink bg-paper px-4 text-xl font-semibold placeholder:text-lg placeholder:font-medium placeholder:text-ink/75" required maxlength="40" autocomplete="off" enterkeyhint="send">
+                <input id="guess-input" class="block min-h-14 w-full rounded-2xl border-2 border-ink bg-paper px-4 text-xl font-semibold placeholder:text-lg placeholder:font-medium placeholder:text-ink/75" required maxlength="60" autocomplete="off" enterkeyhint="send">
               </label>
               <button class="btn px-5 [--face:var(--color-yes)]" data-t="done"></button>
             </form>
+            <div id="ideas" class="grid gap-3 short:grid-cols-3">
+              <p class="mt-2 text-lg font-medium short:col-span-3 short:mt-0" data-t="noIdeas"></p>
+              <button type="button" class="btn min-h-13 w-full leading-tight"></button>
+              <button type="button" class="btn min-h-13 w-full leading-tight"></button>
+              <button type="button" class="btn min-h-13 w-full leading-tight"></button>
+            </div>
             <div id="sheet-frame" class="sheet-frame group-data-[phase=album]/room:hidden">
               <svg id="sheet" class="sheet" viewBox="0 0 1000 1000" role="img"></svg>
               <button id="swap-word" class="btn absolute bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap [--face:var(--color-sun)]" data-t="swapWord"></button>
@@ -411,12 +417,17 @@
                 <button id="page-done" type="button" class="btn min-h-13 flex-1 [--face:var(--color-yes)] disabled:cursor-not-allowed disabled:opacity-60" data-t="done"></button>
               </div>
             </form>
+            <details id="notebook-gif" class="hidden rounded-3xl bg-paper p-4 group-data-[phase=album]/room:block">
+              <summary class="min-h-11 cursor-pointer content-center rounded-xl text-lg font-semibold" data-t="gifTitle"></summary>
+              <img id="gif" class="mx-auto mt-1 aspect-[400/484] w-[clamp(10rem,83svh-17rem,100%)] rounded-2xl bg-lilac" width="400" height="484" alt="">
+              <a id="share-gif" class="btn mt-4 w-full [--face:var(--color-sun)]" data-t="shareGif" hidden></a>
+            </details>
             <ol id="album" class="hidden gap-4 group-data-[phase=album]/room:grid"></ol>
           </div>
 
           <ul id="room-players" class="hidden flex-wrap gap-2 group-data-[stage=lobby]/room:flex group-data-[stage=lobby]/room:justify-center group-data-[stage=result]/room:grid"></ul>
 
-          <div class="sticky -bottom-px mt-auto flex flex-col gap-3 bg-inherit pt-3 pb-[calc(var(--spacing-edge)+0.5rem)]">
+          <div class="sticky -bottom-px mt-auto flex flex-col gap-3 bg-inherit pt-3 pb-[calc(var(--spacing-edge)+0.5rem)] group-data-[phase=draw]/room:pt-0">
             <p id="room-error" role="alert" class="peer text-center text-lg leading-snug font-semibold empty:hidden"></p>
             <p id="room-status" role="status" class="empty:hidden group-data-[phase=bid]/room:peer-not-empty:hidden text-center text-lg leading-snug font-medium text-pretty"></p>
             <div class="hidden flex-col gap-3 group-data-[host=true]/room:flex">

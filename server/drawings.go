@@ -10,18 +10,20 @@ import (
 )
 
 const (
+	phaseWrite = "write"
 	phaseDraw  = "draw"
 	phaseGuess = "guess"
 	phaseAlbum = "album"
 
 	drawingsPlayers = 2
-	mostSteps       = 6
+	mostPages       = 6
+	ideasEach       = 3
 	maxStrokes      = 300
 	maxCoordinates  = 6000
 	paperSize       = 1000
 	penColors       = 7
-	maxGuessLength  = 40
 
+	writeLength    = 40 * time.Second
 	drawLength     = 60 * time.Second
 	guessLength    = 30 * time.Second
 	deliveryLength = 3 * time.Second
@@ -32,7 +34,10 @@ const (
 var (
 	plainLetters = strings.NewReplacer("á", "a", "é", "e", "í", "i", "ó", "o", "ú", "u", "ü", "u", "ñ", "n")
 	shapes       = []string{"background", "circle", "rectangle", "triangle"}
-	articles     = []string{"el", "la", "los", "las", "un", "una", "unos", "unas", "the", "a", "an"}
+	smallWords   = []string{
+		"el", "la", "los", "las", "un", "una", "unos", "unas", "de", "del", "con", "y", "en",
+		"the", "a", "an", "of", "and", "with", "in", "on",
+	}
 )
 
 // Stroke is one line of a drawing, with the x and y of each point one after another,
@@ -68,7 +73,8 @@ type Drawings struct {
 	Table
 	spare    []string
 	chains   [][]Page
-	step     int
+	ideas    map[int][]string
+	page     int
 	sleepers map[int]bool
 	album    int
 	ends     time.Time
@@ -78,6 +84,7 @@ type Drawings struct {
 type DrawingsDetail struct {
 	Step       int        `json:"step"`
 	Steps      int        `json:"steps"`
+	Ideas      []string   `json:"ideas,omitempty"`
 	Word       string     `json:"word"`
 	Drawing    []Stroke   `json:"drawing"`
 	Done       bool       `json:"done"`
@@ -107,43 +114,58 @@ func validDrawing(drawing []Stroke) bool {
 	return len(drawing) <= maxStrokes && coordinates <= maxCoordinates
 }
 
-// wordsOf splits a text into plain words, without accents, articles, or plurals.
+// wordsOf splits a text into plain words, without accents, plurals, or small words.
 func wordsOf(text string) []string {
 	var words []string
 	for _, word := range strings.FieldsFunc(plainLetters.Replace(strings.ToLower(text)), func(letter rune) bool {
 		return !unicode.IsLetter(letter) && !unicode.IsDigit(letter)
 	}) {
-		if !slices.Contains(articles, word) {
+		if !slices.Contains(smallWords, word) {
 			words = append(words, strings.TrimSuffix(word, "s"))
 		}
 	}
 	return words
 }
 
-// understands reports whether a guess has every word the artist had to draw.
+// understands reports whether a guess has at least two thirds of the words the artist had to draw.
 func understands(word, guess string) bool {
 	asked, guessed := wordsOf(word), wordsOf(guess)
-	return len(asked) > 0 && !slices.ContainsFunc(asked, func(word string) bool { return !slices.Contains(guessed, word) })
+	shared := 0
+	for _, word := range asked {
+		if slices.Contains(guessed, word) {
+			shared++
+		}
+	}
+	return shared > 0 && shared*3 >= len(asked)*2
 }
 
 func dealDrawings(playing []int, action Action) (Game, error) {
-	if len(playing) < drawingsPlayers {
+	count := len(playing)
+	if count < drawingsPlayers {
 		return nil, errTooFewPlayers
 	}
-	if !validWords(action.Words) || len(action.Words) < len(playing) {
+	if !validWords(action.Words) || len(action.Words) < count*ideasEach {
 		return nil, errBadRequest
 	}
-	rand.Shuffle(len(playing), func(a, b int) { playing[a], playing[b] = playing[b], playing[a] })
+	rand.Shuffle(count, func(a, b int) { playing[a], playing[b] = playing[b], playing[a] })
 	game := &Drawings{
-		Table:    newTable(phaseDraw, playing),
-		spare:    slices.Clone(action.Words[len(playing):]),
-		step:     1,
+		Table:    newTable("", playing),
+		chains:   make([][]Page, count),
 		sleepers: map[int]bool{},
-		ends:     time.Now().Add(drawLength + deliveryLength),
 	}
-	for _, word := range action.Words[:len(playing)] {
-		game.chains = append(game.chains, []Page{{Text: word}})
+	if count == drawingsPlayers {
+		for index, word := range action.Words[:count] {
+			game.chains[index] = []Page{{Text: word}}
+		}
+		game.spare = slices.Clone(action.Words[count:])
+		game.open(1)
+		return game, nil
 	}
+	game.ideas = map[int][]string{}
+	for index, player := range playing {
+		game.ideas[player] = action.Words[index*ideasEach : (index+1)*ideasEach]
+	}
+	game.open(0)
 	return game, nil
 }
 
@@ -151,34 +173,59 @@ func (g *Drawings) name() string { return "drawings" }
 
 func (g *Drawings) talkPhase() string { return "" }
 
-// steps is even, so every drawing is guessed, and nobody sees the same chain twice.
-func (g *Drawings) steps() int { return min(mostSteps, len(g.playing)/2*2) }
-
-// chainOf is where a player writes now, or nil if they don't play.
-func (g *Drawings) chainOf(player int) *[]Page {
-	seat := slices.Index(g.playing, player)
-	if seat < 0 || (g.phase != phaseDraw && g.phase != phaseGuess) {
-		return nil
+// firstPage is 1 with two people, who draw words from the game because nobody else could guess theirs.
+func (g *Drawings) firstPage() int {
+	if len(g.playing) == drawingsPlayers {
+		return 1
 	}
-	return &g.chains[(seat+g.step-1)%len(g.chains)]
+	return 0
 }
 
-func (g *Drawings) isDone(player int) bool { return len(*g.chainOf(player)) > g.step }
+// lastPage lets everyone work once on each chain, up to a limit.
+func (g *Drawings) lastPage() int { return min(mostPages, len(g.playing)+g.firstPage()) - 1 }
+
+// open starts a page: people write the first one, draw the odd ones, and guess the others.
+func (g *Drawings) open(page int) {
+	g.page = page
+	length := guessLength
+	switch {
+	case page == 0:
+		g.phase, length = phaseWrite, writeLength
+	case page%2 == 1:
+		g.phase, length = phaseDraw, drawLength
+	default:
+		g.phase = phaseGuess
+	}
+	g.ends = time.Now().Add(length + deliveryLength)
+}
+
+func (g *Drawings) isOpen() bool {
+	return slices.Contains([]string{phaseWrite, phaseDraw, phaseGuess}, g.phase)
+}
+
+// chainOf is where a player works now, or nil if they don't play.
+func (g *Drawings) chainOf(player int) *[]Page {
+	seat := slices.Index(g.playing, player)
+	if seat < 0 || !g.isOpen() {
+		return nil
+	}
+	return &g.chains[(seat+g.page)%len(g.chains)]
+}
+
+func (g *Drawings) isDone(player int) bool { return len(*g.chainOf(player)) > g.page }
 
 func (g *Drawings) act(player *Player, action Action, isHost bool) error {
-	page := Page{Player: player.id}
-	phase := phaseDraw
+	page := Page{Player: player.id, Text: strings.TrimSpace(action.Text)}
 	switch action.Type {
-	case "draw":
+	case phaseWrite, phaseGuess:
+		if utf8.RuneCountInString(page.Text) > maxWordLength {
+			return errBadRequest
+		}
+	case phaseDraw:
 		if !validDrawing(action.Drawing) {
 			return errBadRequest
 		}
-		page.Drawing = append([]Stroke{}, action.Drawing...)
-	case "guess":
-		page.Text, phase = strings.TrimSpace(action.Text), phaseGuess
-		if utf8.RuneCountInString(page.Text) > maxGuessLength {
-			return errBadRequest
-		}
+		page.Text, page.Drawing = "", append([]Stroke{}, action.Drawing...)
 	case "swap":
 		return g.swap(player.id)
 	case "next":
@@ -191,10 +238,10 @@ func (g *Drawings) act(player *Player, action Action, isHost bool) error {
 		return errBadRequest
 	}
 	chain := g.chainOf(player.id)
-	if chain == nil || g.phase != phase || g.isDone(player.id) {
+	if chain == nil || g.phase != action.Type || g.isDone(player.id) {
 		return errNotAllowed
 	}
-	*chain = append(*chain, page)
+	g.add(chain, page)
 	g.sleepers[player.id] = false
 	if len(g.waiting()) == 0 {
 		g.pass()
@@ -202,8 +249,16 @@ func (g *Drawings) act(player *Player, action Action, isHost bool) error {
 	return nil
 }
 
+// add puts a page in a chain, whose first word is an idea from the game if nobody wrote one.
+func (g *Drawings) add(chain *[]Page, page Page) {
+	if g.page == 0 && page.Text == "" {
+		page.Text = g.ideas[page.Player][0]
+	}
+	*chain = append(*chain, page)
+}
+
 func (g *Drawings) maySwap(player int) bool {
-	return g.step == 1 && len(g.spare) > 0 && g.chainOf(player) != nil && !g.isDone(player)
+	return g.page == 1 && len(g.spare) > 0 && g.chainOf(player) != nil && !g.isDone(player)
 }
 
 func (g *Drawings) swap(player int) error {
@@ -232,20 +287,14 @@ func (g *Drawings) pass() {
 	for _, player := range g.playing {
 		if chain := g.chainOf(player); !g.isDone(player) {
 			g.sleepers[player] = true
-			*chain = append(*chain, Page{Player: player, Drawing: []Stroke{}})
+			g.add(chain, Page{Player: player, Drawing: []Stroke{}})
 		}
 	}
-	if g.step == g.steps() {
+	if g.page == g.lastPage() {
 		g.finishAlbum()
 		return
 	}
-	g.step++
-	length := guessLength
-	g.phase = phaseGuess
-	if g.step%2 == 1 {
-		g.phase, length = phaseDraw, drawLength
-	}
-	g.ends = time.Now().Add(length + deliveryLength)
+	g.open(g.page + 1)
 }
 
 // lastText is the latest thing written in a chain, which the next artist has to draw.
@@ -275,7 +324,7 @@ func (g *Drawings) next() {
 }
 
 func (g *Drawings) deadline() time.Time {
-	if g.phase != phaseDraw && g.phase != phaseGuess {
+	if !g.isOpen() {
 		return time.Time{}
 	}
 	return g.ends
@@ -286,7 +335,7 @@ func (g *Drawings) timeUp() (over bool) {
 	return false
 }
 
-// understood counts the drawings someone understood, and all of them, by artist or guesser.
+// understood counts the points of each player, the drawings that were understood, and the ones someone guessed.
 func (g *Drawings) understood() (points map[int]int, understood, drawn int) {
 	points = map[int]int{}
 	for _, chain := range g.chains {
@@ -310,7 +359,7 @@ func (g *Drawings) finish(room *Room) {
 }
 
 func (g *Drawings) detail(player *Player) any {
-	detail := DrawingsDetail{Step: g.step, Steps: g.steps(), Waiting: g.waiting()}
+	detail := DrawingsDetail{Step: g.page - g.firstPage() + 1, Steps: g.lastPage() - g.firstPage() + 1, Waiting: g.waiting()}
 	switch g.phase {
 	case phaseAlbum:
 		detail.Album = &AlbumView{Number: g.album + 1, Total: len(g.chains), Pages: g.chains[g.album]}
@@ -320,15 +369,21 @@ func (g *Drawings) detail(player *Player) any {
 		return detail
 	}
 	detail.MillisLeft = max(0, time.Until(g.ends.Add(-deliveryLength)).Milliseconds())
-	if chain := g.chainOf(player.id); chain != nil {
-		pages := *chain
-		detail.Done, detail.MaySwap = g.isDone(player.id), g.maySwap(player.id)
-		detail.Drawing = pages[len(pages)-1].Drawing
-		if g.phase == phaseDraw {
-			detail.Word = lastText(pages)
-		} else {
-			detail.Drawing = pages[g.step-1].Drawing
-		}
+	chain := g.chainOf(player.id)
+	if chain == nil {
+		return detail
+	}
+	pages := *chain
+	detail.Done, detail.MaySwap = g.isDone(player.id), g.maySwap(player.id)
+	if g.phase == phaseGuess {
+		detail.Drawing = pages[g.page-1].Drawing
+		return detail
+	}
+	detail.Word = lastText(pages)
+	if detail.Done {
+		detail.Drawing = pages[g.page].Drawing
+	} else if g.phase == phaseWrite {
+		detail.Ideas = g.ideas[player.id]
 	}
 	return detail
 }

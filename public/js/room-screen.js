@@ -1,5 +1,5 @@
 import { unlockSound } from "./cues.js";
-import { drawings, setUpPens } from "./drawings.js";
+import { drawings, setUpDrawings } from "./drawings.js";
 import { t } from "./i18n.js";
 import { impostor, impostorDecks } from "./impostor.js";
 import { naval } from "./naval.js";
@@ -278,7 +278,7 @@ function translatedOption(value, key) {
 }
 
 export function setUpRooms() {
-  setUpPens();
+  setUpDrawings();
   byId("join-form").onsubmit = join;
   byId("room-action").onclick = takeHostStep;
   byId("room-share").onclick = shareRoom;

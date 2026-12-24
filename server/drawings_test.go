@@ -31,10 +31,27 @@ type studio struct {
 func newStudio(t *testing.T, count int) studio {
 	t.Helper()
 	room := roomWith(t, sailors[:count]...)
-	if err := room.act(room.host(), Action{Type: "start", Game: "drawings", Words: nouns(count + 2)}); err != nil {
+	if err := room.act(room.host(), Action{Type: "start", Game: "drawings", Words: nouns(3 * count)}); err != nil {
 		t.Fatalf("start: %v", err)
 	}
 	return studio{room, room.game.(*Drawings)}
+}
+
+// written starts a game where everyone has written "idea of" and their name.
+func written(t *testing.T, count int) studio {
+	t.Helper()
+	s := newStudio(t, count)
+	for _, player := range s.room.players {
+		s.write(t, player, "idea of "+player.name)
+	}
+	return s
+}
+
+func (s studio) write(t *testing.T, player *Player, text string) {
+	t.Helper()
+	if err := s.room.act(player, Action{Type: "write", Text: text}); err != nil {
+		t.Fatalf("%s writes %q: %v", player.name, text, err)
+	}
 }
 
 func (s studio) detail(player *Player) DrawingsDetail {
@@ -63,66 +80,106 @@ func signed(player *Player) []Stroke {
 }
 
 func TestEveryPagePassesToSomeoneElse(t *testing.T) {
-	for count, steps := range map[int]int{2: 2, 3: 2, 4: 4, 5: 4, 6: 6, 7: 6, 12: 6} {
+	const w, d, g = phaseWrite, phaseDraw, phaseGuess
+	for count, phases := range map[int][]string{2: {d, g}, 3: {w, d, g}, 4: {w, d, g, d}, 5: {w, d, g, d, g}, 6: {w, d, g, d, g, d}, 12: {w, d, g, d, g, d}} {
 		s := newStudio(t, count)
-		words := map[string]bool{}
-		for step := 1; step <= steps; step++ {
-			phase := []string{phaseGuess, phaseDraw}[step%2]
-			if view := s.detail(s.room.host()); s.room.phase() != phase || view.Step != step || view.Steps != steps {
-				t.Fatalf("%d players, step %d: phase %q, %d of %d", count, step, s.room.phase(), view.Step, view.Steps)
+		for index, phase := range phases {
+			if view := s.detail(s.room.host()); s.room.phase() != phase || view.Step != index+1 || view.Steps != len(phases) {
+				t.Fatalf("%d players: phase %q, step %d of %d, want %q, %d of %d", count, s.room.phase(), view.Step, view.Steps, phase, index+1, len(phases))
 			}
 			for _, player := range s.room.players {
-				view := s.detail(player)
-				if step == 1 {
-					words[view.Word] = true
-				}
-				if phase == phaseDraw {
+				switch phase {
+				case w:
+					s.write(t, player, "idea of "+player.name)
+				case d:
 					s.draw(t, player, signed(player))
-				} else {
-					if artist := view.Drawing[0].Points[0]; artist == player.id {
+				case g:
+					if artist := s.detail(player).Drawing[0].Points[0]; artist == player.id {
 						t.Errorf("%d players: %s guesses their own drawing", count, player.name)
 					}
-					s.guess(t, player, fmt.Sprintf("guess by %d at %d", player.id, step))
+					s.guess(t, player, fmt.Sprintf("guess by %d", player.id))
 				}
 			}
 		}
-		if s.room.phase() != phaseAlbum || len(words) != count {
-			t.Fatalf("%d players: phase %q, %d different words", count, s.room.phase(), len(words))
+		if s.room.phase() != phaseAlbum {
+			t.Fatalf("%d players: phase %q at the end", count, s.room.phase())
 		}
+		starts := map[string]bool{}
 		for _, chain := range s.game.chains {
+			starts[chain[0].Text] = true
 			authors := map[int]bool{}
-			for _, page := range chain[1:] {
-				authors[page.Player] = true
+			for _, page := range chain {
+				if page.Player != 0 {
+					authors[page.Player] = true
+				}
 			}
-			if len(chain) != steps+1 || len(authors) != steps {
-				t.Errorf("%d players: %d pages by %d people, want %d by as many", count, len(chain), len(authors), steps)
+			if len(authors) != len(phases) {
+				t.Errorf("%d players: a chain of %d pages by %d people, want %d", count, len(chain), len(authors), len(phases))
 			}
+		}
+		if len(starts) != count {
+			t.Errorf("%d players: %d different words", count, len(starts))
 		}
 	}
 }
 
-func TestTheNextArtistDrawsWhatWasWritten(t *testing.T) {
-	s := newStudio(t, 4)
-	for _, player := range s.room.players {
-		s.draw(t, player, signed(player))
-	}
-	written := map[string]bool{}
-	for _, player := range s.room.players {
-		text := "  idea of " + player.name + " "
-		written[strings.TrimSpace(text)] = true
-		s.guess(t, player, text)
-	}
-	for _, player := range s.room.players {
-		word := s.detail(player).Word
-		if !written[word] || word == "idea of "+player.name {
-			t.Errorf("%s has to draw %q", player.name, word)
+func TestSomeoneElseDrawsWhatYouWrite(t *testing.T) {
+	s := written(t, 4)
+	for round := range 2 {
+		drawn := map[string]bool{}
+		for _, player := range s.room.players {
+			word := s.detail(player).Word
+			if drawn[word] || word == "" || strings.HasSuffix(word, player.name) {
+				t.Errorf("round %d: %s has to draw %q", round, player.name, word)
+			}
+			drawn[word] = true
+			s.draw(t, player, signed(player))
 		}
-		delete(written, word)
+		if round == 1 {
+			break
+		}
+		for _, player := range s.room.players {
+			s.guess(t, player, "  guess by "+player.name+" ")
+		}
+	}
+}
+
+func TestIdeasForTheFirstWord(t *testing.T) {
+	s := newStudio(t, 3)
+	seen := map[string]bool{}
+	for _, player := range s.room.players {
+		for _, idea := range s.detail(player).Ideas {
+			seen[idea] = true
+		}
+	}
+	if len(seen) != 9 {
+		t.Errorf("%d different ideas for three people, want 9", len(seen))
+	}
+	ana, beto := s.room.players[0], s.room.players[1]
+	idea := s.detail(beto).Ideas[0]
+	s.write(t, ana, " a cat on the moon ")
+	if view := s.detail(ana); !view.Done || view.Word != "a cat on the moon" || view.Ideas != nil {
+		t.Errorf("after writing: %+v", view)
+	}
+	if err := s.room.act(ana, Action{Type: "write", Text: "again"}); !errors.Is(err, errNotAllowed) {
+		t.Errorf("writing twice: %v", err)
+	}
+	s.write(t, beto, "  ")
+	s.ring()
+	texts := map[string]bool{}
+	for _, chain := range s.game.chains {
+		texts[chain[0].Text] = true
+	}
+	if s.room.phase() != phaseDraw || !texts["a cat on the moon"] || !texts[idea] || texts[""] || len(texts) != 3 {
+		t.Errorf("phase %q, words %v", s.room.phase(), texts)
+	}
+	if s.detail(ana).Ideas != nil || s.detail(ana).MaySwap {
+		t.Error("ideas or swaps while drawing")
 	}
 }
 
 func TestSecretsOfTheOthers(t *testing.T) {
-	s := newStudio(t, 3)
+	s := written(t, 3)
 	ana, beto := s.room.players[0], s.room.players[1]
 	word := s.detail(ana).Word
 	s.draw(t, ana, signed(ana))
@@ -154,13 +211,13 @@ func TestSwappingTheFirstWord(t *testing.T) {
 	ana := s.room.players[0]
 	swap := func() error { return s.room.act(ana, Action{Type: "swap"}) }
 	seen := map[string]bool{s.detail(ana).Word: true}
-	for range 3 {
+	for range 5 {
 		if err := swap(); err != nil || !s.detail(ana).MaySwap {
 			t.Fatalf("swap: %v", err)
 		}
 		seen[s.detail(ana).Word] = true
 	}
-	if len(seen) != 3 || seen[s.detail(s.room.players[1]).Word] {
+	if len(seen) != 5 || seen[s.detail(s.room.players[1]).Word] {
 		t.Errorf("saw %v", seen)
 	}
 	s.draw(t, ana, line)
@@ -182,6 +239,10 @@ func TestTimeForEachPage(t *testing.T) {
 			if left := s.detail(ana).MillisLeft; left != int64(shown)*1000 || time.Until(s.room.deadline()) != time.Duration(shown+3)*time.Second {
 				t.Errorf("%s: %d ms on the phone, %v on the server, want %d s and 3 more", moment, left, time.Until(s.room.deadline()), shown)
 			}
+		}
+		expect("writing", 40)
+		for _, player := range s.room.players {
+			s.write(t, player, "x")
 		}
 		expect("drawing", 60)
 		for _, player := range s.room.players[:3] {
@@ -209,11 +270,7 @@ func TestTimeForEachPage(t *testing.T) {
 }
 
 func TestMissingPagesDoNotBreakAChain(t *testing.T) {
-	s := newStudio(t, 4)
-	words := map[string]bool{}
-	for _, player := range s.room.players {
-		words[s.detail(player).Word] = true
-	}
+	s := written(t, 4)
 	s.ring()
 	for _, player := range s.room.players {
 		if view := s.detail(player); view.Drawing == nil || len(view.Drawing) != 0 {
@@ -222,11 +279,10 @@ func TestMissingPagesDoNotBreakAChain(t *testing.T) {
 	}
 	s.ring()
 	for _, player := range s.room.players {
-		if word := s.detail(player).Word; !words[word] {
+		if word := s.detail(player).Word; !strings.HasPrefix(word, "idea of ") {
 			t.Errorf("%s has to draw %q, which nobody wrote", player.name, word)
 		}
 	}
-	s.ring()
 	s.ring()
 	if s.room.phase() != phaseAlbum || !s.room.deadline().IsZero() {
 		t.Errorf("phase %q, deadline %v", s.room.phase(), s.room.deadline())
@@ -250,6 +306,10 @@ func TestUnderstanding(t *testing.T) {
 		{"The Beatles", "beatles", true},
 		{"El 7", "7", true},
 		{"¿?", "¿?", false},
+		{"Silla de ruedas", "silla ruedas", true},
+		{"Silla de ruedas", "silla de madera", false},
+		{"Un gato astronauta comiendo pizza", "gato astronauta con pizza", true},
+		{"Un gato astronauta comiendo pizza", "un gato con pizza", false},
 	} {
 		if got := understands(test.word, test.guess); got != test.want {
 			t.Errorf("%q understood as %q: %v, want %v", test.word, test.guess, got, test.want)
@@ -258,7 +318,7 @@ func TestUnderstanding(t *testing.T) {
 }
 
 func TestAPointForTheArtistAndOneForWhoeverUnderstood(t *testing.T) {
-	s := newStudio(t, 3)
+	s := written(t, 3)
 	ana, beto := s.room.players[0], s.room.players[1]
 	for _, player := range s.room.players {
 		s.draw(t, player, signed(player))
@@ -315,7 +375,7 @@ func TestAPointForTheArtistAndOneForWhoeverUnderstood(t *testing.T) {
 }
 
 func TestAGuessIsComparedWithWhatTheArtistWasTold(t *testing.T) {
-	s := newStudio(t, 4)
+	s := written(t, 5)
 	for _, text := range []string{"gato", "gato"} {
 		for _, player := range s.room.players {
 			s.draw(t, player, line)
@@ -363,10 +423,10 @@ func TestDrawingsThatAreRefused(t *testing.T) {
 	}
 	s := newStudio(t, 2)
 	s.ring()
-	if err := s.room.act(s.room.host(), Action{Type: "guess", Text: strings.Repeat("ñ", maxGuessLength+1)}); !errors.Is(err, errBadRequest) {
+	if err := s.room.act(s.room.host(), Action{Type: "guess", Text: strings.Repeat("ñ", maxWordLength+1)}); !errors.Is(err, errBadRequest) {
 		t.Errorf("a long guess: %v", err)
 	}
-	s.guess(t, s.room.host(), strings.Repeat("ñ", maxGuessLength))
+	s.guess(t, s.room.host(), strings.Repeat("ñ", maxWordLength))
 }
 
 func TestStartingDrawings(t *testing.T) {
@@ -375,10 +435,10 @@ func TestStartingDrawings(t *testing.T) {
 		words   []string
 		reason  error
 	}{
-		"alone":           {1, nouns(5), errTooFewPlayers},
-		"fewer words":     {3, nouns(2), errBadRequest},
-		"an empty word":   {2, []string{"a", ""}, errBadRequest},
-		"a word for each": {3, nouns(3), nil},
+		"alone":          {1, nouns(5), errTooFewPlayers},
+		"fewer words":    {3, nouns(8), errBadRequest},
+		"an empty word":  {2, append(nouns(6), ""), errBadRequest},
+		"three for each": {3, nouns(9), nil},
 	} {
 		room := roomWith(t, sailors[:test.players]...)
 		if err := room.act(room.host(), Action{Type: "start", Game: "drawings", Words: test.words}); !errors.Is(err, test.reason) {
@@ -403,7 +463,7 @@ func TestTheLargestDrawingFitsInARequest(t *testing.T) {
 			t.Fatalf("%s: %d %v", action.Type, status, answer)
 		}
 	}
-	act(ana, Action{Type: "start", Game: "drawings", Words: nouns(2)})
+	act(ana, Action{Type: "start", Game: "drawings", Words: nouns(6)})
 	each := maxCoordinates / maxStrokes
 	largest := slices.Repeat([]Stroke{{Color: penColors - 1, Wide: true, Points: slices.Repeat([]int{1000}, each)}}, maxStrokes)
 	act(ana, Action{Type: "draw", Drawing: largest})

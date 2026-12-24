@@ -32,10 +32,11 @@ game, and play:
   off win 2.
 
 - **Dibujo descompuesto** (Broken Drawings), everyone on their own phone, 2 to 12
-  people, without talking. Everyone draws a secret word in 60 seconds, the next person
-  writes what they see in 30, the next one draws that, and so on. At the end every
-  phone shows how each word changed. A drawing that was understood gives a point to
-  whoever drew it and another to whoever guessed it.
+  people, without talking. Everyone writes something strange, or picks an idea, for the
+  next person to draw in 60 seconds. The one after that writes what they see in 30, the
+  next one draws that, and so on. At the end every phone shows how each word changed,
+  with a GIF to share. A drawing that was understood gives a point to whoever drew it
+  and another to whoever guessed it.
 
 The host can switch the room to another game without sharing the code again.
 
@@ -92,8 +93,9 @@ The Go server in `server/` serves the site and keeps rooms in memory.
   over in 20 to 45% of them, and always getting off won less than playing. The
   host's phone sends the questions with their answers, and the server only shows an
   answer at the reveal.
-- In Dibujo descompuesto every word passes through an even number of people, six at
-  most, so the last page is always a guess and nobody sees the same word twice. When
+- In Dibujo descompuesto a chain passes through everyone once, or through six people in
+  larger groups. With two people nobody could guess a word they had written, so the
+  game gives the words, and players can swap them. When
   the time is up the phones send what they have, and the server waits 3 seconds for
   it. A missing page stays empty, and the next step doesn't wait for whoever missed
   it. A drawing is a list of strokes, and phones drop the points that don't change its
@@ -104,8 +106,9 @@ The Go server in `server/` serves the site and keeps rooms in memory.
 - The bucket fills the shape under the finger, or a hand-drawn line whose ends nearly
   meet. Anywhere else it paints the whole background. It does not fill the space
   between separate lines.
-- A guess counts as understood if it has every word the artist was told to draw,
-  ignoring accents, articles, and plurals.
+- A guess counts as understood if it has two thirds of the words the artist was told to
+  draw, ignoring accents, plurals, and small words.
+- Each phone makes the GIFs itself, with 64 colors, so nothing is uploaded.
 - A game with a clock implements `Clocked`. The server ends the turn when the time is
   up, even if every phone is asleep.
 
@@ -151,6 +154,8 @@ The site is static HTML and ES modules in `public/`. Tailwind builds
 | `public/js/sketchpad.js`     | Draws with a finger, and shows drawings             |
 | `public/js/strokes.js`       | Paper size, pens, and lighter strokes               |
 | `public/js/shapes.js`        | Moves and stretches shapes                          |
+| `public/js/notebook-gif.js`  | Turns a finished notebook into an animation         |
+| `public/js/gif.js`           | Writes GIF files                                    |
 | `public/js/questions.js`     | Its questions in every language                     |
 | `public/js/raises.js`        | Numbers to say with one tap, and reading typed ones |
 | `public/js/clock.js`         | Countdown of a turn in a room                       |

@@ -2,6 +2,7 @@ import { runClock } from "./clock.js";
 import { DECKS, wordsIn } from "./decks.js";
 import { vibrate } from "./haptics.js";
 import { t } from "./i18n.js";
+import { gifOf } from "./notebook-gif.js";
 import { byId } from "./screens.js";
 import { getSettings } from "./settings.js";
 import { openSketchpad, showDrawing } from "./sketchpad.js";
@@ -12,6 +13,8 @@ const WORDS_OFFERED = 36;
 const EASY_TO_DRAW = ["animals", "food", "objects", "jobs", "sports", "mime"];
 const MOST_NAMES = 3;
 const RETRY_MS = 2000;
+const LONG_WORD = 24;
+const OPEN_PHASES = ["write", "draw", "guess"];
 
 const sheet = byId("sheet");
 const guess = byId("guess-input");
@@ -45,11 +48,10 @@ function drawTools({ tool, isEmpty, canUndo }) {
 async function hand(send, signal) {
   const button = byId("page-done");
   if (shown.done || button.dataset.sending) return;
-  const action =
-    shown.phase === "draw" ? { type: "draw", drawing: pad.finish() } : { type: "guess", text: guess.value };
+  const content = shown.phase === "draw" ? { drawing: pad.finish() } : { text: guess.value };
   button.dataset.sending = true;
   button.disabled = true;
-  while (!signal.aborted && !(await send(action))) await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
+  while (!signal.aborted && !(await send({ type: shown.phase, ...content }))) await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
   delete button.dataset.sending;
 }
 
@@ -61,7 +63,8 @@ function openPage({ detail, phase, playing }, signal, send) {
     if (left === 0) hand(send, signal);
   });
   byId("guess-form").reset();
-  guess.placeholder = t("yourGuess");
+  guess.placeholder = t(phase === "write" ? "yourIdea" : "yourGuess");
+  for (const idea of byId("ideas").querySelectorAll("button")) idea.onclick = () => (guess.value = idea.textContent);
   pens.reset();
   byId("page-done").disabled = false;
   if (phase === "draw" && !shown.done) {
@@ -82,8 +85,8 @@ function openPage({ detail, phase, playing }, signal, send) {
 }
 
 function captionOf({ player, text, drawing }, index, nameOf) {
-  if (index === 0) return t("albumWord");
   const name = nameOf(player);
+  if (index === 0) return name ? t("albumWrote", { name }) : t("albumWord");
   if (index % 2 === 1) return t(drawing.length > 0 ? "albumDrew" : "albumBlank", { name });
   return t(text ? "albumSaw" : "albumSilent", { name });
 }
@@ -103,10 +106,36 @@ function albumPage(page, index, nameOf) {
   return item;
 }
 
-function drawAlbum({ number, pages }, { nameOf }) {
+async function showGif({ number, pages }, nameOf) {
+  const picture = byId("gif");
+  const share = byId("share-gif");
+  URL.revokeObjectURL(picture.src);
+  picture.removeAttribute("src");
+  share.hidden = true;
+  const file = await gifOf(
+    pages,
+    (page, index) => captionOf(page, index, nameOf),
+    () => shown.album === number,
+  );
+  if (!file) return;
+  picture.src = URL.createObjectURL(file);
+  Object.assign(share, { href: picture.src, download: file.name, hidden: false });
+  share.onclick = (event) => {
+    if (!navigator.canShare?.({ files: [file] })) return;
+    event.preventDefault();
+    navigator.share({ files: [file] }).catch(() => {});
+  };
+}
+
+const startedBy = ([first, second]) => first.player || second.player;
+
+function drawAlbum(album, { nameOf }) {
+  const { number, pages } = album;
   if (shown.album === number) return;
   shown = { album: number };
   rememberWord(pages[0].text);
+  byId("gif").alt = t("gifOf", { name: nameOf(startedBy(pages)) });
+  showGif(album, nameOf);
   byId("album").replaceChildren(...pages.map((page, index) => albumPage(page, index, nameOf)));
   scrollTo(0, 0);
 }
@@ -116,11 +145,15 @@ function drawPage({ detail, phase, playing }) {
   const isOpen = playing && !detail.done;
   if (!isOpen) shown.page.abort();
   Object.assign(shown, { done: !isOpen, maySwap: detail.maySwap });
-  byId("sheet-frame").hidden = !playing;
+  byId("sheet-frame").hidden = !playing || phase === "write";
   pens.hidden = !isOpen || phase !== "draw";
-  byId("guess-form").hidden = !isOpen || phase !== "guess";
+  byId("guess-form").hidden = !isOpen || phase === "draw";
+  byId("ideas").hidden = !detail.ideas;
+  byId("ideas")
+    .querySelectorAll("button")
+    .forEach((idea, index) => (idea.textContent = detail.ideas?.[index] ?? ""));
   byId("page-done").hidden = !isOpen;
-  if (!isOpen || phase === "guess") {
+  if (!isOpen || phase !== "draw") {
     showDrawing(sheet, detail.drawing ?? []);
     byId("swap-word").hidden = true;
   } else byId("swap-word").hidden = !detail.maySwap || sheet.childElementCount > 0;
@@ -141,22 +174,26 @@ export const drawings = {
   hostStep: { album: "next" },
   deal,
   heading({ detail, phase, playing }, { nameOf }) {
-    if (phase === "album") return t("notebookOf", { name: nameOf(detail.album.pages[1].player) });
+    if (phase === "album") return t("notebookOf", { name: nameOf(startedBy(detail.album.pages)) });
     if (phase === "result") return t(detail.understood === detail.drawn ? "telepathy" : "drawingsOver");
     if (!playing) return t("drawings");
-    return phase === "draw" ? t("drawThis", { word: detail.word }) : t("whatIsThis");
+    if (phase === "guess") return t("whatIsThis");
+    if (phase === "draw") return t("drawThis", { word: detail.word });
+    return detail.done ? t("youWrote", { word: detail.word }) : t("writeSomething");
   },
-  note: () => "",
+  note: ({ detail, phase, playing }) => (phase === "write" && playing && !detail.done ? t("writeHelp") : ""),
   status(view, names) {
     if (view.phase === "album") return names.isHost ? "" : t("waitForNext", { host: names.host });
     return waitingStatus(view, names);
   },
   enterPhase(view, signal, send) {
-    if (["draw", "guess"].includes(view.phase)) openPage(view, signal, send);
-    else shown = {};
+    if (OPEN_PHASES.includes(view.phase)) return openPage(view, signal, send);
+    shown = {};
+    for (const id of ["guess-form", "ideas", "pens"]) byId(id).hidden = true;
   },
   render(view, names) {
     const { detail, phase } = view;
+    byId("room-title").classList.toggle("text-xl!", phase === "draw" && detail.word.length > LONG_WORD);
     if (phase === "result") return;
     const [number, total] = phase === "album" ? [detail.album.number, detail.album.total] : [detail.step, detail.steps];
     byId("progress").textContent = t("progress", { number, total });
@@ -170,8 +207,9 @@ export const drawings = {
   playerDetail: () => "",
 };
 
-/** Puts one swatch for each pen, with the first one chosen. */
-export function setUpPens() {
+/** Puts one swatch for each pen, and closes the GIF for people who prefer less motion. */
+export function setUpDrawings() {
+  byId("notebook-gif").open = !matchMedia("(prefers-reduced-motion: reduce)").matches;
   byId("pen-colors").replaceChildren(
     ...PENS.map(({ id, color }, index) => {
       const swatch = byId("pen-swatch").content.cloneNode(true);
