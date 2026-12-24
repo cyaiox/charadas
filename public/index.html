@@ -27,6 +27,9 @@
         <symbol id="icon-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></symbol>
         <symbol id="icon-pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></symbol>
         <symbol id="icon-bucket" viewBox="0 0 24 24"><path d="m19 11-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11Z"/><path d="m5 2 5 5"/><path d="M2 13h15"/><path d="M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4Z"/></symbol>
+        <symbol id="icon-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></symbol>
+        <symbol id="icon-reverse" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></symbol>
+        <symbol id="icon-swap" viewBox="0 0 24 24"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></symbol>
         <symbol id="icon-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/></symbol>
         <symbol id="icon-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></symbol>
       </defs>
@@ -90,11 +93,17 @@
                   <span class="mt-1.5 block leading-tight text-pretty" data-t="overshootPitch"></span>
                   <span class="mt-auto block pt-2 text-base font-semibold" data-t="overshootPlayers"></span>
                 </button>
-                <button id="open-drawings" class="press flex flex-col rounded-3xl p-4 text-left text-ink last:odd:col-span-2 hover:brightness-105">
+                <button id="open-drawings" class="press flex flex-col rounded-3xl p-4 text-left text-ink hover:brightness-105">
                   <img class="size-20" src="img/palette.webp" width="256" height="256" alt="">
-                  <span class="mt-3 block text-[min(6vw,1.5rem)] leading-none font-bold" data-t="drawings"></span>
+                  <span class="mt-3 block text-[min(4.9vw,1.5rem)] leading-none font-bold" data-t="drawings"></span>
                   <span class="mt-1.5 block leading-tight text-pretty" data-t="drawingsPitch"></span>
                   <span class="mt-auto block pt-2 text-base font-semibold" data-t="drawingsPlayers"></span>
+                </button>
+                <button id="open-cards" class="press flex flex-col rounded-3xl p-4 text-left text-ink hover:brightness-105 [--face:var(--color-peach)]">
+                  <img class="size-20" src="img/joker.webp" width="256" height="256" alt="">
+                  <span class="mt-3 block text-[min(6vw,1.5rem)] leading-none font-bold" data-t="cards"></span>
+                  <span class="mt-1.5 block leading-tight text-pretty" data-t="cardsPitch"></span>
+                  <span class="mt-auto block pt-2 text-base font-semibold" data-t="cardsPlayers"></span>
                 </button>
               </div>
             </section>
@@ -231,7 +240,7 @@
       </section>
 
       <section id="room" class="screen group/room min-h-svh bg-lilac data-[game=overshoot]:bg-sky data-[turn=mine]:bg-sun data-[phase=day]:bg-sun dim:bg-table dim:text-paper dim:[--focus:var(--color-paper)]" tabindex="-1" aria-labelledby="room-title" hidden>
-        <div class="mx-auto flex min-h-svh max-w-md flex-col gap-5 bg-inherit px-edge pt-edge group-data-[game=naval]/room:gap-3 group-data-[game=drawings]/room:gap-3 group-data-[game=overshoot]/room:gap-3 short:group-data-[game=drawings]/room:max-w-3xl short:group-data-[game=overshoot]/room:max-w-3xl">
+        <div class="mx-auto flex min-h-svh max-w-md flex-col gap-5 bg-inherit px-edge pt-edge group-data-[game=naval]/room:gap-3 group-data-[game=cards]/room:gap-3 group-data-[game=drawings]/room:gap-3 group-data-[game=overshoot]/room:gap-3 short:group-data-[game=cards]/room:max-w-3xl short:group-data-[game=drawings]/room:max-w-3xl short:group-data-[game=overshoot]/room:max-w-3xl">
           <div class="flex items-center justify-between">
             <button data-back class="-ml-2 inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-lg font-medium hover:bg-ink hover:text-paper">
               <svg class="size-5" aria-hidden="true"><use href="#icon-back"/></svg>
@@ -242,11 +251,11 @@
               <span data-t="share"></span>
             </button>
             <p id="progress" class="hidden text-lg font-medium group-data-[game=drawings]/room:group-data-[stage=talk]/room:block group-data-[phase=bid]/room:block group-data-[phase=reveal]/room:block"></p>
-            <p id="day-clock" role="timer" class="text-5xl leading-none font-bold tabular-nums hidden group-data-[phase=write]/room:block group-data-[phase=draw]/room:block group-data-[phase=guess]/room:block group-data-[phase=aim]/room:block group-data-[phase=bid]/room:block group-data-[phase=day]/room:block group-data-[phase=secrets]/room:block"></p>
+            <p id="day-clock" role="timer" class="text-5xl leading-none font-bold tabular-nums hidden group-data-[phase=play]/room:block group-data-[phase=write]/room:block group-data-[phase=draw]/room:block group-data-[phase=guess]/room:block group-data-[phase=aim]/room:block group-data-[phase=bid]/room:block group-data-[phase=day]/room:block group-data-[phase=secrets]/room:block"></p>
           </div>
 
           <img id="result-image" class="hidden size-20 self-center group-data-[stage=result]/room:block" width="256" height="256" alt="">
-          <h1 id="room-title" class="text-4xl leading-tight font-bold text-balance wrap-break-word group-data-[phase=aim]/room:sr-only group-data-[phase=bid]/room:text-question group-data-[phase=draw]/room:text-question group-data-[phase=guess]/room:text-question group-data-[phase=reveal]/room:suspense group-data-[stage=lobby]/room:text-center group-data-[stage=result]/room:text-center"></h1>
+          <h1 id="room-title" class="text-4xl leading-tight font-bold text-balance wrap-break-word group-data-[phase=play]/room:text-center group-data-[phase=play]/room:text-2xl group-data-[phase=aim]/room:sr-only group-data-[phase=bid]/room:text-question group-data-[phase=draw]/room:text-question group-data-[phase=guess]/room:text-question group-data-[phase=reveal]/room:suspense group-data-[stage=lobby]/room:text-center group-data-[stage=result]/room:text-center"></h1>
 
           <div class="hidden flex-col items-center gap-3 text-center group-data-[stage=lobby]/room:flex">
             <img id="room-qr" class="size-40 rounded-3xl bg-paper p-1" width="160" height="160" alt="">
@@ -351,6 +360,39 @@
                 <li data-t="ruleOver"></li>
               </ul>
             </section>
+          </div>
+
+          <div id="cards" class="hidden flex-col gap-3 group-data-[game=cards]/room:group-data-[stage=talk]/room:flex">
+            <div class="grid gap-3">
+              <div class="flex items-center justify-center gap-2">
+                <svg id="card-direction" class="size-6 shrink-0 rotate-180 data-[reversed=true]:rotate-0" aria-hidden="true"><use href="#icon-back"/></svg>
+                <span id="card-direction-name" class="sr-only"></span>
+                <h2 id="card-order-title" class="sr-only" data-t="turnOrder"></h2>
+                <ol id="card-order" class="flex flex-wrap justify-center gap-1.5" aria-labelledby="card-order-title"></ol>
+              </div>
+              <div id="card-table" class="flex items-center justify-center gap-5 text-ink">
+                <button id="take-card" class="card card-back [--card-width:min(5rem,13svh)] short:[--card-width:5rem]">
+                  <span class="text-lg leading-tight font-semibold" data-t="takeCard"></span>
+                </button>
+                <div id="top-card" class="card [--card-width:min(5rem,13svh)] short:[--card-width:5rem]">
+                  <span class="card-symbol"></span>
+                  <svg class="size-9" aria-hidden="true"><use/></svg>
+                  <span class="card-label"></span>
+                  <span class="sr-only"></span>
+                </div>
+                <button id="pass-turn" class="btn px-4" data-t="passTurn"></button>
+              </div>
+              <p id="card-move" aria-live="polite" class="text-center text-lg leading-snug font-medium text-pretty wrap-break-word"></p>
+            </div>
+            <div class="grid gap-3">
+              <section id="card-choice" class="grid gap-3 rounded-3xl bg-paper p-4 text-ink" aria-labelledby="card-question" hidden>
+                <h2 id="card-question" class="text-xl font-semibold"></h2>
+                <div id="card-options" class="grid grid-cols-2 gap-3"></div>
+                <button id="cancel-card" class="min-h-11 text-lg font-semibold underline" data-t="otherCard"></button>
+              </section>
+              <h2 id="hand-title" class="sr-only" data-t="yourHand"></h2>
+              <ul id="hand" class="flex flex-wrap justify-center gap-x-1.5 gap-y-2 text-ink [--card-width:min(4rem,17vw)]" aria-labelledby="hand-title"></ul>
+            </div>
           </div>
 
           <div id="drawings" class="hidden flex-col gap-3 group-data-[game=drawings]/room:group-data-[stage=talk]/room:flex">
@@ -627,6 +669,25 @@
         </div>
         <span class="ml-auto shrink-0 font-semibold tabular-nums empty:hidden"></span>
       </li>
+    </template>
+
+    <template id="hand-card">
+      <li>
+        <button class="card">
+          <span class="card-symbol"></span>
+          <svg class="size-8" aria-hidden="true"><use/></svg>
+          <span class="card-label"></span>
+          <span class="sr-only"></span>
+        </button>
+      </li>
+    </template>
+
+    <template id="card-option">
+      <button class="card-option press min-h-14 rounded-2xl px-3 py-2 text-lg leading-tight font-semibold wrap-anywhere"></button>
+    </template>
+
+    <template id="card-seat">
+      <li class="turn-seat flex items-center gap-2"><span></span><span class="card-count" aria-hidden="true"></span><span class="sr-only"></span></li>
     </template>
 
     <template id="pen-swatch">

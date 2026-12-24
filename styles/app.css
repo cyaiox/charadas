@@ -22,6 +22,7 @@
   --color-aqua: #7fe3de;
   --color-rose: #ff9ec4;
   --color-sky: #a9d6ff;
+  --color-peach: #ffb273;
 
   --spacing-edge: max(
     1rem,
@@ -33,7 +34,7 @@
 }
 
 @custom-variant short (@media (max-height: 30rem) and (orientation: landscape));
-@custom-variant dim (&:is([data-phase="night"], [data-phase="fleet"], [data-phase="aim"]));
+@custom-variant dim (&:is([data-phase="night"], [data-phase="fleet"], [data-phase="aim"], [data-phase="play"]:not([data-turn="mine"])));
 
 @layer base {
   html {
@@ -355,7 +356,7 @@
   }
 
   .turn-seat {
-    @apply rounded-full border-2 border-ink bg-paper px-3 py-0.5 leading-snug font-semibold wrap-anywhere;
+    @apply rounded-full border-2 border-ink bg-paper px-3 py-0.5 leading-snug font-semibold text-ink wrap-anywhere;
   }
 
   .turn-seat[data-state="now"] {
@@ -368,6 +369,107 @@
 
   .turn-seat[data-state="off"] {
     @apply border-dashed bg-transparent line-through decoration-2;
+  }
+
+  #room[data-game="cards"]:not([data-turn="mine"]) .turn-seat[data-state="now"] {
+    @apply bg-sun text-ink;
+  }
+
+  .card-count {
+    @apply min-w-6 rounded-md border-2 border-current px-0.5 text-center text-base leading-tight font-bold tabular-nums;
+  }
+
+  [data-color="yellow"] {
+    --card: var(--color-sun);
+    --mark-shape: circle();
+  }
+
+  [data-color="pink"] {
+    --card: var(--color-rose);
+    --mark-shape: polygon(50% 0, 100% 100%, 0 100%);
+  }
+
+  [data-color="green"] {
+    --card: var(--color-yes);
+    --mark-shape: inset(4%);
+  }
+
+  [data-color="blue"] {
+    --card: var(--color-sky);
+    --mark-shape: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  }
+
+  .card {
+    position: relative;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    width: var(--card-width, 4rem);
+    aspect-ratio: 5 / 7;
+    border: 4px solid var(--color-paper);
+    border-radius: 0.8rem;
+    background: var(
+      --card,
+      conic-gradient(var(--color-sun) 25%, var(--color-rose) 0 50%, var(--color-yes) 0 75%, var(--color-sky) 0)
+    );
+    box-shadow: 0 0 0 2px var(--color-ink);
+    transition: translate 90ms ease-out;
+  }
+
+  .card[data-color]:not([data-color=""])::before {
+    content: "";
+    position: absolute;
+    top: 0.3rem;
+    left: 0.3rem;
+    width: 0.8rem;
+    aspect-ratio: 1;
+    background: var(--color-ink);
+    clip-path: var(--mark-shape);
+  }
+
+  .card:active {
+    translate: 0 3px;
+  }
+
+  .card:disabled {
+    cursor: default;
+    translate: none;
+  }
+
+  .card[data-useless="true"] {
+    opacity: 0.45;
+  }
+
+  .card-back {
+    background: var(--color-table);
+    color: var(--color-paper);
+  }
+
+  .card-back:not(:disabled) {
+    box-shadow:
+      0 0 0 2px var(--color-ink),
+      0 5px 0 2px var(--color-ink);
+  }
+
+  .card-symbol {
+    font-size: 2.1rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .card-symbol:empty,
+  .card-label:empty {
+    display: none;
+  }
+
+  .card-label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+
+  .card-option {
+    --face: var(--card, var(--color-lilac));
   }
 
   #answer {
@@ -525,6 +627,15 @@
     grid-template-columns: auto 1fr;
     gap: 1.25rem;
     align-items: center;
+  }
+}
+
+#room[data-phase="play"] #cards {
+  @variant short {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem;
+    align-items: start;
   }
 }
 

@@ -1,3 +1,4 @@
+import { cards } from "./cards.js";
 import { unlockSound } from "./cues.js";
 import { drawings, setUpDrawings } from "./drawings.js";
 import { t } from "./i18n.js";
@@ -13,7 +14,7 @@ import { wolf } from "./wolf.js";
 const SEAT_KEY = "charadas-seat";
 const NAME_KEY = "charadas-name";
 const ROOMS_SITE = "https://charadas.fly.dev/";
-const GAMES = { impostor, wolf, naval, overshoot, drawings };
+const GAMES = { impostor, wolf, naval, overshoot, drawings, cards };
 const CAN_START = ["lobby", "result"];
 
 const room = byId("room");
@@ -215,6 +216,7 @@ function enterPhase() {
   session.signal.addEventListener("abort", () => phaseSession.abort());
   showError("room-error");
   room.dataset.game = view.game ?? "";
+  room.dataset.turn = "";
   room.dataset.phase = view.phase;
   room.dataset.stage = ["lobby", "vote", "result"].includes(view.phase) ? view.phase : "talk";
   if (view.phase === "lobby") byId("room-qr").src = `api/rooms/${view.code}/qr.svg`;
@@ -245,7 +247,7 @@ function render(newView) {
   if (isNewPhase) enterPhase();
   byId("room-title").textContent = heading();
   if (room.dataset.stage === "talk") byId("room-note").textContent = game().note(view, names());
-  if (view.game) game().render?.(view, names());
+  if (view.game) game().render?.(view, names(), send);
   const coins = view.detail?.coins ?? {};
   byId("room-players").replaceChildren(
     ...[...view.players].sort((a, b) => b.score - a.score || (coins[b.id] ?? 0) - (coins[a.id] ?? 0)).map(playerRow),

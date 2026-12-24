@@ -38,6 +38,12 @@ game, and play:
   with a GIF to share. A drawing that was understood gives a point to whoever drew it
   and another to whoever guessed it.
 
+- **Ocho loco** (Crazy Eights), everyone on their own phone, 2 to 12 people, without
+  talking. Play a card with the same color, number, or symbol as the last one, or take
+  one. Special cards skip someone, reverse the turns, give 2 cards to a person you
+  choose, or swap your whole hand with theirs, and an 8 fits on anything and picks the
+  color. The first one without cards wins 2 points.
+
 The host can switch the room to another game without sharing the code again.
 
 Play at <https://charadas.fly.dev>. <https://cyaiox.github.io/charadas/> has
@@ -109,6 +115,10 @@ The Go server in `server/` serves the site and keeps rooms in memory.
 - A guess counts as understood if it has two thirds of the words the artist was told to
   draw, ignoring accents, plurals, and small words.
 - Each phone makes the GIFs itself, with 64 colors, so nothing is uploaded.
+- In Ocho loco everyone gets 7 cards, or 5 from 7 people, with a deck for every 6. In
+  simulations a game took 30 to 65 turns. A turn has 20 seconds, and whoever runs out
+  of time takes a card and has only 5 in their next turn. Each color has its own mark,
+  so nobody needs to tell the colors apart.
 - A game with a clock implements `Clocked`. The server ends the turn when the time is
   up, even if every phone is asleep.
 
@@ -121,6 +131,7 @@ The Go server in `server/` serves the site and keeps rooms in memory.
 | `server/naval.go`     | Rules and scores of Batalla naval            |
 | `server/overshoot.go` | Rules and scores of ¡Te pasaste!             |
 | `server/drawings.go`  | Rules and scores of Dibujo descompuesto      |
+| `server/cards.go`     | Rules and scores of Ocho loco                |
 | `server/view.go`      | What each player's phone may know            |
 | `server/api.go`       | HTTP routes, live updates, and the QR code   |
 | `server/site.go`      | Static files, compressed when possible       |
@@ -151,6 +162,8 @@ The site is static HTML and ES modules in `public/`. Tailwind builds
 | `public/js/sea.js`           | What each cell of the sea shows                     |
 | `public/js/overshoot.js`     | What a room shows for ¡Te pasaste!                  |
 | `public/js/drawings.js`      | What a room shows for Dibujo descompuesto           |
+| `public/js/cards.js`         | What a room shows for Ocho loco                     |
+| `public/js/card-faces.js`    | Card colors and special cards, and sorting a hand   |
 | `public/js/sketchpad.js`     | Draws with a finger, and shows drawings             |
 | `public/js/strokes.js`       | Paper size, pens, and lighter strokes               |
 | `public/js/shapes.js`        | Moves and stretches shapes                          |
