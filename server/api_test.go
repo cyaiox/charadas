@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 )
 
@@ -143,4 +144,46 @@ func TestEmptyRoomsAreForgotten(t *testing.T) {
 	if len(server.rooms) != 1 || server.rooms["BUSY"] == nil {
 		t.Errorf("rooms left: %v", server.rooms)
 	}
+}
+
+func TestAbandonedGamesAreForgotten(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		server := newServer(t.TempDir())
+		b := newCards(t, 2)
+		locked := func(check func()) {
+			synctest.Wait()
+			server.mu.Lock()
+			defer server.mu.Unlock()
+			check()
+		}
+		locked(func() {
+			server.rooms[b.room.code] = b.room
+			for _, player := range b.room.players {
+				clear(player.watchers)
+			}
+			server.setAlarm(b.room)
+		})
+		time.Sleep(time.Minute)
+		locked(func() {
+			if b.game.last == nil || b.game.last.Kind != moveSlow {
+				t.Fatalf("the clock did not run: %+v", b.game.last)
+			}
+		})
+		time.Sleep(roomLifetime)
+		server.sweep(time.Now())
+		time.Sleep(time.Minute)
+		var stopped time.Time
+		locked(func() {
+			if server.rooms[b.room.code] != nil {
+				t.Fatal("a game that nobody plays keeps its room open")
+			}
+			stopped = b.game.ends
+		})
+		time.Sleep(time.Minute)
+		locked(func() {
+			if b.game.ends != stopped {
+				t.Error("the clock of a forgotten room is still running")
+			}
+		})
+	})
 }

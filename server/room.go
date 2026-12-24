@@ -110,9 +110,14 @@ func (r *Room) host() *Player {
 	return nil
 }
 
-// changed tells every phone in the room to fetch its new view.
+// changed keeps the room open, and tells every phone in it.
 func (r *Room) changed() {
 	r.lastTouch = time.Now()
+	r.tell()
+}
+
+// tell makes every phone in the room fetch its new view.
+func (r *Room) tell() {
 	for _, player := range r.players {
 		for watcher := range player.watchers {
 			select {
