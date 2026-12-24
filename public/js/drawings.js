@@ -34,10 +34,11 @@ const pen = () => ({
   wide: pens.elements.wide.checked,
 });
 
-function drawTools(strokes) {
-  byId("swap-word").hidden = strokes > 0 || !shown.maySwap;
-  byId("undo").disabled = strokes === 0;
-  byId("page-done").disabled = strokes === 0;
+function drawTools({ tool, isEmpty, canUndo }) {
+  byId("swap-word").hidden = !isEmpty || !shown.maySwap;
+  byId("undo").disabled = !canUndo;
+  byId("page-done").disabled = isEmpty;
+  for (const name of ["pencil", "bucket"]) byId(name).ariaPressed = tool === name;
 }
 
 /** Sends the page, and keeps trying without a connection until the page changes. */
@@ -65,8 +66,10 @@ function openPage({ detail, phase, playing }, signal, send) {
   byId("page-done").disabled = false;
   if (phase === "draw" && !shown.done) {
     pad = openSketchpad(sheet, { signal: page.signal, pen, onChange: drawTools });
-    drawTools(0);
   }
+  for (const name of ["pencil", "bucket"]) byId(name).onclick = () => pad.use(name);
+  for (const button of byId("shapes").children) button.onclick = () => pad.addShape(button.value);
+  pens.onchange = () => pad.repaint();
   byId("undo").onclick = () => pad.undo();
   byId("swap-word").onclick = () => send({ type: "swap" });
   byId("page-done").onclick = () => phase === "draw" && hand(send, signal);

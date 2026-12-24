@@ -321,7 +321,7 @@
 
   .sheet-frame {
     position: relative;
-    width: min(100%, 100svh - 18.5rem);
+    width: min(100%, 100svh - 22rem);
     margin-inline: auto;
 
     @variant short {
@@ -340,6 +340,18 @@
 
   .sheet-frame .sheet {
     touch-action: none;
+  }
+
+  .frame {
+    fill: var(--color-paper);
+    stroke: var(--color-table);
+    stroke-width: 8;
+  }
+
+  .frame rect {
+    fill: none;
+    stroke-width: 5;
+    stroke-dasharray: 5 14;
   }
 
   .turn-seat {

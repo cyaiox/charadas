@@ -19,7 +19,7 @@ const (
 	maxStrokes      = 300
 	maxCoordinates  = 6000
 	paperSize       = 1000
-	penColors       = 6
+	penColors       = 7
 	maxGuessLength  = 40
 
 	drawLength     = 60 * time.Second
@@ -31,14 +31,28 @@ const (
 
 var (
 	plainLetters = strings.NewReplacer("á", "a", "é", "e", "í", "i", "ó", "o", "ú", "u", "ü", "u", "ñ", "n")
+	shapes       = []string{"background", "circle", "rectangle", "triangle"}
 	articles     = []string{"el", "la", "los", "las", "un", "una", "unos", "unas", "the", "a", "an"}
 )
 
-// Stroke is one line of a drawing, with the x and y of each point one after another.
+// Stroke is one line of a drawing, with the x and y of each point one after another,
+// or a shape between two corners.
 type Stroke struct {
-	Color  int   `json:"color"`
-	Wide   bool  `json:"wide"`
-	Points []int `json:"points"`
+	Shape  string `json:"shape,omitempty"`
+	Color  int    `json:"color"`
+	Fill   *int   `json:"fill,omitempty"`
+	Wide   bool   `json:"wide"`
+	Points []int  `json:"points"`
+}
+
+func validColor(color int) bool { return color >= 0 && color < penColors }
+
+func (s Stroke) valid() bool {
+	if s.Shape != "" && (!slices.Contains(shapes, s.Shape) || len(s.Points) != 4) {
+		return false
+	}
+	return len(s.Points) > 0 && len(s.Points)%2 == 0 && validColor(s.Color) && (s.Fill == nil || validColor(*s.Fill)) &&
+		slices.Min(s.Points) >= 0 && slices.Max(s.Points) <= paperSize
 }
 
 // Page is a word or a drawing that one player added to a chain.
@@ -86,8 +100,7 @@ func validDrawing(drawing []Stroke) bool {
 	coordinates := 0
 	for _, stroke := range drawing {
 		coordinates += len(stroke.Points)
-		if len(stroke.Points) == 0 || len(stroke.Points)%2 != 0 || stroke.Color < 0 || stroke.Color >= penColors ||
-			slices.Min(stroke.Points) < 0 || slices.Max(stroke.Points) > paperSize {
+		if !stroke.valid() {
 			return false
 		}
 	}

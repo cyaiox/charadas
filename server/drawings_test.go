@@ -345,6 +345,15 @@ func TestDrawingsThatAreRefused(t *testing.T) {
 		"left of the paper": {Action{Type: "draw", Drawing: []Stroke{{Points: []int{-1, 1}}}}, false},
 		"an unknown colour": {Action{Type: "draw", Drawing: []Stroke{{Color: penColors, Points: []int{1, 1}}}}, false},
 		"a negative colour": {Action{Type: "draw", Drawing: []Stroke{{Color: -1, Points: []int{1, 1}}}}, false},
+		"a stretched shape": {Action{Type: "draw", Drawing: []Stroke{{Shape: "circle", Wide: true, Points: []int{0, 0, 1000, 5}}}}, true},
+		"a filled shape":    {Action{Type: "draw", Drawing: []Stroke{{Shape: "circle", Fill: new(penColors - 1), Points: []int{0, 0, 9, 9}}}}, true},
+		"a filled line":     {Action{Type: "draw", Drawing: []Stroke{{Fill: new(0), Points: []int{0, 0, 9, 9, 0, 9}}}}, true},
+		"a background":      {Action{Type: "draw", Drawing: []Stroke{{Shape: "background", Fill: new(1), Points: []int{0, 0, 1000, 1000}}}}, true},
+		"an unknown fill":   {Action{Type: "draw", Drawing: []Stroke{{Shape: "circle", Fill: new(penColors), Points: []int{0, 0, 9, 9}}}}, false},
+		"a negative fill":   {Action{Type: "draw", Drawing: []Stroke{{Shape: "circle", Fill: new(-1), Points: []int{0, 0, 9, 9}}}}, false},
+		"an unknown shape":  {Action{Type: "draw", Drawing: []Stroke{{Shape: "star", Points: []int{1, 1, 2, 2}}}}, false},
+		"half a shape":      {Action{Type: "draw", Drawing: []Stroke{{Shape: "circle", Points: []int{1, 1}}}}, false},
+		"too much shape":    {Action{Type: "draw", Drawing: []Stroke{{Shape: "triangle", Points: []int{1, 1, 2, 2, 3, 3}}}}, false},
 		"an unknown action": {Action{Type: "paint"}, false},
 	} {
 		s := newStudio(t, 2)

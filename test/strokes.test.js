@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { MOST_COORDINATES, MOST_STROKES, PAPER, PENS, simplify } from "../public/js/strokes.js";
+import { isClosed, MOST_COORDINATES, MOST_STROKES, PAPER, PENS, simplify } from "../public/js/strokes.js";
 
 const rules = readFileSync(new URL("../server/drawings.go", import.meta.url), "utf8");
 const limit = (name) => Number(rules.match(new RegExp(`${name} += (\\d+)`))[1]);
@@ -47,6 +47,22 @@ test("a circle needs far fewer points and still looks the same", () => {
 test("a very long stroke does not run out of stack", () => {
   const zigzag = Array.from({ length: 8_000 }, (_, step) => [step % 1000, (step % 2) * 500]).flat();
   expect(simplify(zigzag).length).toBeGreaterThan(1000);
+});
+
+test("a hand-drawn circle is closed even if its ends don’t quite meet", () => {
+  const arc = (degrees) =>
+    Array.from({ length: 25 }, (_, step) => (step * degrees * Math.PI) / 180 / 24).flatMap((angle) => [
+      Math.round(500 + 300 * Math.cos(angle)),
+      Math.round(500 + 300 * Math.sin(angle)),
+    ]);
+  expect([360, 345, 380].map((degrees) => isClosed(arc(degrees)))).toEqual([true, true, true]);
+  expect([90, 180, 270].map((degrees) => isClosed(arc(degrees)))).toEqual([false, false, false]);
+});
+
+test("a dot, a line, and a line drawn there and back are not closed", () => {
+  expect(isClosed([5, 5])).toBe(false);
+  expect(isClosed([0, 0, 9, 9])).toBe(false);
+  expect(isClosed([0, 0, 900, 900])).toBe(false);
 });
 
 test("the paper has the limits of the server", () => {

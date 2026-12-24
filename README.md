@@ -98,6 +98,12 @@ The Go server in `server/` serves the site and keeps rooms in memory.
   it. A missing page stays empty, and the next step doesn't wait for whoever missed
   it. A drawing is a list of strokes, and phones drop the points that don't change its
   shape before sending it.
+- People who don't draw can add circles, squares, rectangles, and triangles. A new one
+  comes selected: drag it to move it, and drag a corner to stretch it. The colors
+  change the outline of the selected shape, and tapping another shape selects that one.
+- The bucket fills the shape under the finger, or a hand-drawn line whose ends nearly
+  meet. Anywhere else it paints the whole background. It does not fill the space
+  between separate lines.
 - A guess counts as understood if it has every word the artist was told to draw,
   ignoring accents, articles, and plurals.
 - A game with a clock implements `Clocked`. The server ends the turn when the time is
@@ -144,6 +150,7 @@ The site is static HTML and ES modules in `public/`. Tailwind builds
 | `public/js/drawings.js`      | What a room shows for Dibujo descompuesto           |
 | `public/js/sketchpad.js`     | Draws with a finger, and shows drawings             |
 | `public/js/strokes.js`       | Paper size, pens, and lighter strokes               |
+| `public/js/shapes.js`        | Moves and stretches shapes                          |
 | `public/js/questions.js`     | Its questions in every language                     |
 | `public/js/raises.js`        | Numbers to say with one tap, and reading typed ones |
 | `public/js/clock.js`         | Countdown of a turn in a room                       |
